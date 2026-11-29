@@ -109,8 +109,8 @@
                         default  => 'bg-slate-400',
                     };
                 @endphp
-                <article wire:key="order-{{ $order->id }}"
-                         class="rounded-2xl border border-slate-200 dark:border-gray-800 bg-white dark:bg-gray-900 overflow-hidden">
+                <article id="order-{{ $order->id }}" wire:key="order-{{ $order->id }}"
+                         class="scroll-mt-24 rounded-2xl border border-slate-200 dark:border-gray-800 bg-white dark:bg-gray-900 overflow-hidden">
 
                     {{-- Header --}}
                     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-gray-800 px-5 py-4">

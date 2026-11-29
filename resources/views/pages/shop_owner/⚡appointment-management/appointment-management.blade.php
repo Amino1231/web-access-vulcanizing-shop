@@ -95,7 +95,7 @@
                             $status = $appt->status;
                             $badge  = $status->badge();
                         @endphp
-                        <tr wire:key="appt-{{ $appt->id }}" class="transition hover:bg-slate-50 dark:hover:bg-gray-800/40">
+                        <tr id="appointment-{{ $appt->id }}" wire:key="appt-{{ $appt->id }}" class="scroll-mt-24 transition hover:bg-slate-50 dark:hover:bg-gray-800/40">
 
                             <td class="whitespace-nowrap px-4 py-3">
                                 <p class="font-mono text-xs text-slate-600 dark:text-gray-300">{{ $appt->appointment_number }}</p>

@@ -59,8 +59,8 @@
         <div class="space-y-4">
             @foreach ($orders as $order)
             @php $badge = $order->status->badge(); @endphp
-            <div wire:key="order-{{ $order->id }}"
-                class="rounded-2xl border border-slate-200 dark:border-gray-800 bg-white dark:bg-gray-900 overflow-hidden hover:border-orange-200 dark:hover:border-orange-500/30 transition">
+            <div id="order-{{ $order->id }}" wire:key="order-{{ $order->id }}"
+                class="scroll-mt-24 rounded-2xl border border-slate-200 dark:border-gray-800 bg-white dark:bg-gray-900 overflow-hidden hover:border-orange-200 dark:hover:border-orange-500/30 transition">
 
                 {{-- Header — clickable --}}
                 <button type="button" wire:click="viewOrder({{ $order->id }})"

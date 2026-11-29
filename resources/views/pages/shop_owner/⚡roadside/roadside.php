@@ -3,6 +3,7 @@
 use App\Models\Employee;
 use App\Models\RoadSideAssignment;
 use App\Models\RoadSideRequest;
+use App\Notifications\JobAssignedToEmployee;
 use App\Notifications\RoadsideStatusChanged;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -179,6 +180,15 @@ new #[Layout('layouts.shop_owner')] class extends Component
         });
 
         $req->customer?->notify(new RoadsideStatusChanged($req, 'accepted'));
+
+        $employee->user?->notify(new JobAssignedToEmployee(
+            jobType: 'roadside',
+            jobId: $req->id,
+            jobNumber: $req->request_number,
+            scheduledAt: $req->requested_at?->format('M d, g:i A') ?? 'ASAP',
+            location: $req->address ?? '',
+            urgency: 'urgent',
+        ));
 
         unset($this->requests, $this->counts);
 

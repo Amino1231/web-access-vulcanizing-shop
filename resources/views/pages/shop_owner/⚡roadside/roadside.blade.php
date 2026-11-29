@@ -97,8 +97,8 @@
                 } : null;
             @endphp
 
-            <article wire:key="rsr-{{ $req->id }}"
-                class="flex flex-col rounded-2xl border border-slate-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-5 shadow-sm">
+            <article id="roadside-{{ $req->id }}" wire:key="rsr-{{ $req->id }}"
+                class="flex scroll-mt-24 flex-col rounded-2xl border border-slate-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-5 shadow-sm">
 
                 {{-- Top row: number + status --}}
                 <div class="mb-3 flex items-start justify-between gap-3">

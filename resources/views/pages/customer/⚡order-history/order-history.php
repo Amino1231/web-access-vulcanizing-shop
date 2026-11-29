@@ -6,6 +6,7 @@ use App\Notifications\OrderCancelledByCustomer;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -16,8 +17,17 @@ new #[Layout('layouts.customer')] class extends Component
     public string $statusFilter = '';
     public int $perPage = 10;
 
+    #[Url(as: 'order')]
     public ?int $viewingOrderId = null;
+
     public ?array $viewingOrder = null;
+
+    public function mount(): void
+    {
+        if ($this->viewingOrderId) {
+            $this->viewOrder($this->viewingOrderId);
+        }
+    }
 
     public function updatingStatusFilter(): void
     {

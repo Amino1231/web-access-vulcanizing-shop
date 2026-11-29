@@ -13,7 +13,7 @@ class JobAcceptedByEmployee extends Notification implements ShouldQueue
 
     public function __construct(
         public string $jobType,
-        public int    $jobId,
+        public int $jobId,
         public string $jobNumber,
         public string $mechanicName,
     ) {}
@@ -28,13 +28,15 @@ class JobAcceptedByEmployee extends Notification implements ShouldQueue
         $isRoadside = $this->jobType === 'roadside';
 
         return [
-            'kind'    => 'job.accepted',
-            'title'   => $isRoadside ? 'Roadside job accepted' : 'Appointment accepted',
+            'kind' => 'job.accepted',
+            'title' => $isRoadside ? 'Roadside job accepted' : 'Appointment accepted',
             'message' => "{$this->mechanicName} accepted {$this->jobNumber}.",
-            'url'     => route($isRoadside ? 'owner.roadside' : 'owner.appointments', absolute: false),
+            'url' => $isRoadside
+                ? route('owner.roadside', ['search' => $this->jobNumber, 'statusFilter' => 'all'], absolute: false).'#roadside-'.$this->jobId
+                : route('owner.appointments', ['search' => $this->jobNumber, 'statusFilter' => 'all'], absolute: false).'#appointment-'.$this->jobId,
             'job' => [
-                'type'   => $this->jobType,
-                'id'     => $this->jobId,
+                'type' => $this->jobType,
+                'id' => $this->jobId,
                 'number' => $this->jobNumber,
             ],
             'actor' => ['name' => $this->mechanicName],

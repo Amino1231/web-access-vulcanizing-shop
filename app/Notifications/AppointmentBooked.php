@@ -20,16 +20,19 @@ class AppointmentBooked extends Notification
     public function toDatabase(object $notifiable): array
     {
         return [
-            'kind'              => 'appointment.booked',
-            'appointment_id'    => $this->appointment->id,
+            'kind' => 'appointment.booked',
+            'appointment_id' => $this->appointment->id,
             'appointment_number' => $this->appointment->appointment_number,
-            'customer_name'     => $this->appointment->customer?->name,
-            'start_time'        => $this->appointment->start_time?->toDateTimeString(),
-            'url'               => route('owner.appointments', absolute: false),
-            'title'             => 'New appointment booked',
-            'message'           => ($this->appointment->customer?->name ?? 'A customer')
-                                    . ' booked for '
-                                    . ($this->appointment->start_time?->format('M d, g:i A') ?? ''),
+            'customer_name' => $this->appointment->customer?->name,
+            'start_time' => $this->appointment->start_time?->toDateTimeString(),
+            'url' => route('owner.appointments', [
+                'search' => $this->appointment->appointment_number,
+                'statusFilter' => 'all',
+            ], absolute: false).'#appointment-'.$this->appointment->id,
+            'title' => 'New appointment booked',
+            'message' => ($this->appointment->customer?->name ?? 'A customer')
+                                    .' booked for '
+                                    .($this->appointment->start_time?->format('M d, g:i A') ?? ''),
         ];
     }
 }

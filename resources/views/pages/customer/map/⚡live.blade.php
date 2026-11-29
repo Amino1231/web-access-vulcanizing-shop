@@ -10,6 +10,7 @@ use Illuminate\Support\Str;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 
 new #[Layout('layouts.customer')] class extends Component
@@ -18,6 +19,8 @@ new #[Layout('layouts.customer')] class extends Component
     public bool $showRequests = true;
 
     public ?int $selectedTenantId = null;
+
+    #[Url(as: 'request')]
     public ?int $selectedRequestId = null;
 
     public float $centerLat = 14.5995;
@@ -125,7 +128,10 @@ new #[Layout('layouts.customer')] class extends Component
     public function roadsideRequests()
     {
         return RoadSideRequest::query()
-            ->whereIn('status', ['pending', 'accepted', 'in_progress'])
+            ->where(function ($query) {
+                $query->whereIn('status', ['pending', 'accepted', 'in_progress'])
+                    ->when($this->selectedRequestId, fn ($q) => $q->orWhere('id', $this->selectedRequestId));
+            })
             ->whereNotNull('latitude')
             ->whereNotNull('longitude')
             ->with(['customer:id,name', 'vehicle:id,plate_number,brand,model'])
@@ -411,6 +417,16 @@ new #[Layout('layouts.customer')] class extends Component
 
     public function mount(): void
     {
+        if ($this->selectedRequestId) {
+            $request = collect($this->roadsideRequests)->firstWhere('id', $this->selectedRequestId);
+
+            if ($request) {
+                $this->centerLat = $request['lat'];
+                $this->centerLng = $request['lng'];
+                $this->zoom = 16;
+            }
+        }
+
         $this->dispatchMapUpdate();
     }
 
