@@ -32,7 +32,7 @@
                     @foreach ($this->featured as $item)
                         <a href="{{ route('customer.product_detail', $item->product_id) }}"
                            class="group overflow-hidden rounded-xl bg-white dark:bg-gray-900 border border-slate-200 dark:border-gray-800 shadow-sm hover:shadow-lg transition">
-                            <img src="{{ asset('storage/' . $item->image) }}" alt="{{ $item->name }}" loading="lazy"
+                            <img src="{{ $item->image ? asset('storage/' . $item->image) : asset('images/default-product.svg') }}" alt="{{ $item->name }}" loading="lazy"
                                  class="h-28 w-full object-cover transition group-hover:scale-105" />
                             <div class="p-2.5">
                                 <p class="truncate text-xs font-semibold text-slate-900 dark:text-white">{{ $item->name }}</p>
@@ -108,7 +108,7 @@
                     <article wire:key="post-{{ $post->id }}"
                              class="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-sm transition hover:shadow-xl">
                         <a href="{{ route('customer.product_detail', $post->product_id) }}" class="relative block overflow-hidden bg-slate-100 dark:bg-gray-800">
-                            <img src="{{ asset('storage/' . $post->image) }}" alt="{{ $post->name }}"
+                            <img src="{{ $post->image ? asset('storage/' . $post->image) : asset('images/default-product.svg') }}" alt="{{ $post->name }}"
                                  loading="lazy"
                                  class="h-48 w-full object-cover transition duration-500 group-hover:scale-105" />
                             @if ($post->product && $post->product->stock <= 5 && $post->product->stock > 0)

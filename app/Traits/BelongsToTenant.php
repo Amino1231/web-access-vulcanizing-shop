@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 trait BelongsToTenant
 {
-   protected static function bootBelongsToTenant(): void
+    protected static function bootBelongsToTenant(): void
     {
         static::addGlobalScope('tenant', function (Builder $builder) {
             if (request()->routeIs('customer.*')) {
@@ -25,11 +25,11 @@ trait BelongsToTenant
                 return;
             }
 
-            $tenantId = $user->tenant?->id ?? $user->tenant_id ?? null;
+            $tenantId = $user->currentTenant()?->id;
 
             if ($tenantId) {
                 $builder->where(
-                    $builder->getModel()->getTable() . '.tenant_id',
+                    $builder->getModel()->getTable().'.tenant_id',
                     $tenantId
                 );
             }
@@ -38,7 +38,7 @@ trait BelongsToTenant
         static::creating(function ($model) {
             if (! $model->tenant_id) {
                 $user = auth()->user();
-                $tenantId = $user?->tenant?->id ?? $user?->tenant_id ?? null;
+                $tenantId = $user?->currentTenant()?->id;
 
                 if ($tenantId) {
                     $model->tenant_id = $tenantId;

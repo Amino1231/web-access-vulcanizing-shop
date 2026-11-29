@@ -34,7 +34,7 @@ class RoadsideStatusChanged extends Notification
             'request_id'     => $this->request->id,
             'request_number' => $this->request->request_number,
             'status'         => $this->status,
-            'url'            => route('customer.map'),
+            'url'            => route('customer.map', absolute: false),
             'title'          => $label,
             'message'        => 'Your request ' . $this->request->request_number . ': ' . $label,
         ];

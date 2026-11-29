@@ -31,7 +31,7 @@ class JobCompletedByEmployee extends Notification implements ShouldQueue
             'kind'    => 'owner.job_completed',
             'title'   => $isRoadside ? 'Roadside job completed' : 'Appointment completed',
             'message' => "{$this->employeeName} marked {$this->jobNumber} as completed.",
-            'url'     => route($isRoadside ? 'owner.roadside' : 'owner.appointments'),
+            'url'     => route($isRoadside ? 'owner.roadside' : 'owner.appointments', absolute: false),
             'job' => [
                 'type'   => $this->jobType,
                 'id'     => $this->jobId,

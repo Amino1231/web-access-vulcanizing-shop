@@ -25,7 +25,7 @@ class RoadsideRequested extends Notification
             'request_number' => $this->request->request_number,
             'customer_name' => $this->request->customer?->name,
             'problem_type' => $this->request->problem_type,
-            'url'          => route('owner.roadside'),
+            'url'          => route('owner.roadside', absolute: false),
             'title'        => 'New roadside request',
             'message'      => ($this->request->customer?->name ?? 'A customer')
                               . ' needs help: ' . ($this->request->problem_type ?? 'assistance'),

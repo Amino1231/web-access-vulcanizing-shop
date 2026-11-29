@@ -31,7 +31,7 @@ class JobAcceptedByEmployee extends Notification implements ShouldQueue
             'kind'    => 'job.accepted',
             'title'   => $isRoadside ? 'Roadside job accepted' : 'Appointment accepted',
             'message' => "{$this->mechanicName} accepted {$this->jobNumber}.",
-            'url'     => route($isRoadside ? 'owner.roadside' : 'owner.appointments'),
+            'url'     => route($isRoadside ? 'owner.roadside' : 'owner.appointments', absolute: false),
             'job' => [
                 'type'   => $this->jobType,
                 'id'     => $this->jobId,

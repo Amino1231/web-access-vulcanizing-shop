@@ -25,7 +25,7 @@ class OrderPlaced extends Notification
             'order_number' => $this->order->order_number,
             'customer_name'=> $this->order->customer?->name,
             'total'        => (float) $this->order->total,
-            'url'          => route('owner.order_management'),
+            'url'          => route('owner.order_management', absolute: false),
             'title'        => 'New order received',
             'message'      => ($this->order->customer?->name ?? 'A customer')
                               . ' placed ' . $this->order->order_number

@@ -164,7 +164,7 @@
                             <td class="px-4 py-3">
                                 <div class="flex items-center gap-3">
                                     <img
-                                        src="{{ $product->ft_img ? asset('storage/' . $product->ft_img) : asset('images/default-product.png') }}"
+                                        src="{{ $product->ft_img ? asset('storage/' . $product->ft_img) : asset('images/default-product.svg') }}"
                                         alt="{{ $product->name }}"
                                         loading="lazy"
                                         class="h-12 w-12 shrink-0 rounded-lg border border-slate-200 object-cover dark:border-gray-700"

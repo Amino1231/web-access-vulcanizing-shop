@@ -27,7 +27,7 @@ class JobUnassignedFromEmployee extends Notification implements ShouldQueue
             'kind'    => 'employee.job_removed',
             'title'   => 'Job reassigned',
             'message' => "{$this->jobNumber} — {$this->reason}",
-            'url'     => route('employee.dashboard'),
+            'url'     => route('employee.dashboard', absolute: false),
         ];
     }
 

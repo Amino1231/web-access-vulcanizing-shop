@@ -45,7 +45,7 @@ class OrderStatusChanged extends Notification
             'order_id'     => $this->order->id,
             'order_number' => $this->order->order_number,
             'status'       => $this->status,
-            'url'          => route('customer.orders'),
+            'url'          => route('customer.orders', absolute: false),
             'title'        => $title,
             'message'      => $message,
         ];

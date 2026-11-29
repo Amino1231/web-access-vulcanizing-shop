@@ -33,7 +33,7 @@ class BusinessVerificationService
 
     public function createOrUpdateBusiness(User $user, array $payload): Tenant
     {
-        $tenant = $user->tenant;
+        $tenant = $user->currentTenant();
 
         if ($tenant) {
             $tenant->fill($payload);

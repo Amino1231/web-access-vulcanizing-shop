@@ -11,7 +11,7 @@ new #[Layout('layouts.shop_owner')] class extends Component
     #[Computed]
     public function tenant(): ?Tenant
     {
-        return Auth::user()?->tenant;
+        return Auth::user()?->currentTenant();
     }
 };
 ?>

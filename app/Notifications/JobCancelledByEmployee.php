@@ -31,7 +31,7 @@ class JobCancelledByEmployee extends Notification
             'kind'    => 'owner.job_cancelled',
             'title'   => $isRoadside ? 'Roadside job cancelled' : 'Appointment cancelled',
             'message' => "{$this->employeeName} cancelled {$this->jobNumber}.",
-            'url'     => route($isRoadside ? 'owner.roadside' : 'owner.appointments'),
+            'url'     => route($isRoadside ? 'owner.roadside' : 'owner.appointments', absolute: false),
             'job' => [
                 'type'   => $this->jobType,
                 'id'     => $this->jobId,

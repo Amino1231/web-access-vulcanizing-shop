@@ -41,7 +41,7 @@ class JobAssignedToEmployee extends Notification
             'kind'    => 'employee.job_assigned',
             'title'   => $title,
             'message' => $message,
-            'url'     => route('employee.dashboard'),
+            'url'     => route('employee.dashboard', absolute: false),
             'job' => [
                 'type'   => $this->jobType,
                 'id'     => $this->jobId,

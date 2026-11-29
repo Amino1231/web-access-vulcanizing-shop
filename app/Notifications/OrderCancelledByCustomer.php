@@ -24,7 +24,7 @@ class OrderCancelledByCustomer extends Notification
             'order_id'     => $this->order->id,
             'order_number' => $this->order->order_number,
             'customer_name'=> $this->order->customer?->name,
-            'url'          => route('owner.order_management'),
+            'url'          => route('owner.order_management', absolute: false),
             'title'        => 'Order cancelled by customer',
             'message'      => ($this->order->customer?->name ?? 'A customer')
                               . ' cancelled ' . $this->order->order_number . '.',

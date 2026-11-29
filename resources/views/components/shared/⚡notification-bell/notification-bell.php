@@ -41,8 +41,29 @@ new class extends Component
 
         $url = $notification->data['url'] ?? null;
         if ($url) {
-            $this->redirect($url, navigate: true);
+            $this->redirect($this->relativeUrl($url), navigate: true);
         }
+    }
+
+    /**
+     * Notifications created under an older APP_URL may store an absolute URL
+     * with the wrong host. Keep only the path so navigation stays on the
+     * current host.
+     */
+    protected function relativeUrl(string $url): string
+    {
+        $path = parse_url($url, PHP_URL_PATH);
+
+        if (! is_string($path) || $path === '') {
+            return $url;
+        }
+
+        $query = parse_url($url, PHP_URL_QUERY);
+        $fragment = parse_url($url, PHP_URL_FRAGMENT);
+
+        return $path
+            . (is_string($query) ? '?'.$query : '')
+            . (is_string($fragment) ? '#'.$fragment : '');
     }
 
     public function markAllAsRead(): void

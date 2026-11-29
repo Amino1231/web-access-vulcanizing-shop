@@ -23,7 +23,7 @@
             <div class="grid gap-8 lg:grid-cols-[1.2fr_1fr]">
                 <div class="space-y-4">
                     <div class="overflow-hidden rounded-2xl border border-slate-200 dark:border-gray-800 bg-white dark:bg-gray-900">
-                        <img src="{{ asset('storage/' . $product->ft_img) }}" alt="{{ $product->name }}" class="h-96 w-full object-cover" />
+                        <img src="{{ $product->ft_img ? asset('storage/' . $product->ft_img) : asset('images/default-product.svg') }}" alt="{{ $product->name }}" class="h-96 w-full object-cover" />
                     </div>
 
                     @if (is_array($product->attachments) && count($product->attachments) > 0)
@@ -335,7 +335,7 @@
                         @foreach ($this->related as $rel)
                             <a href="{{ route('customer.product_detail', $rel->id) }}" wire:navigate
                                class="group overflow-hidden rounded-2xl border border-slate-200 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-sm transition hover:shadow-lg">
-                                <img src="{{ asset('storage/' . $rel->ft_img) }}" class="h-40 w-full object-cover transition group-hover:scale-105" loading="lazy" />
+                                <img src="{{ $rel->ft_img ? asset('storage/' . $rel->ft_img) : asset('images/default-product.svg') }}" class="h-40 w-full object-cover transition group-hover:scale-105" loading="lazy" />
                                 <div class="p-3">
                                     <p class="line-clamp-2 text-sm font-semibold text-slate-900 dark:text-white">{{ $rel->name }}</p>
                                     <p class="mt-1 text-sm font-bold text-[#FF5E14]">₱{{ number_format($rel->selling_price, 2) }}</p>

@@ -25,7 +25,7 @@ class AppointmentBooked extends Notification
             'appointment_number' => $this->appointment->appointment_number,
             'customer_name'     => $this->appointment->customer?->name,
             'start_time'        => $this->appointment->start_time?->toDateTimeString(),
-            'url'               => route('owner.appointments'),
+            'url'               => route('owner.appointments', absolute: false),
             'title'             => 'New appointment booked',
             'message'           => ($this->appointment->customer?->name ?? 'A customer')
                                     . ' booked for '

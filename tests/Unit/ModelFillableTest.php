@@ -20,6 +20,7 @@ class ModelFillableTest extends TestCase
                 'tenant_id',
                 'customer_id',
                 'vehicle_id',
+                'service_id',
                 'employee_id',
                 'created_by',
                 'appointment_number',
