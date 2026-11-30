@@ -27,6 +27,9 @@ new #[Layout('layouts.shop_owner')] class extends Component
     public ?int $deletingId = null;
     public ?string $deletingName = null;
 
+    // ✅ Add these for the View Modal
+    public ?int $viewingServiceId = null;
+
     public function updatingSearch(): void { $this->resetPage(); }
     public function updatingCategoryFilter(): void { $this->resetPage(); }
     public function updatingActiveFilter(): void { $this->resetPage(); }
@@ -115,6 +118,30 @@ new #[Layout('layouts.shop_owner')] class extends Component
             })
             ->orderBy($sortField, $sortDir)
             ->paginate($this->perPage);
+    }
+
+    // ✅ View Service Computed Property
+    #[Computed]
+    public function viewingService(): ?Service
+    {
+        if (! $this->viewingServiceId || ! $this->tenantId) {
+            return null;
+        }
+
+        return Service::with(['category', 'post'])
+            ->where('tenant_id', $this->tenantId)
+            ->find($this->viewingServiceId);
+    }
+
+    // ✅ View Service Actions
+    public function viewService(int $id): void
+    {
+        $this->viewingServiceId = $id;
+    }
+
+    public function closeServiceModal(): void
+    {
+        $this->viewingServiceId = null;
     }
 
     public function toggleActive(int $id): void

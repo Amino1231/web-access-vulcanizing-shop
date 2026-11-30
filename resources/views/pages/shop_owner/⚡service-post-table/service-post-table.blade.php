@@ -102,8 +102,6 @@
                             $headers = [
                                 ['key' => 'name',             'label' => 'Service',  'align' => 'left',   'sortable' => true],
                                 ['key' => null,               'label' => 'Category', 'align' => 'left',   'sortable' => false],
-                                ['key' => 'price',            'label' => 'Price',    'align' => 'right',  'sortable' => true],
-                                ['key' => 'duration_minutes', 'label' => 'Duration', 'align' => 'center', 'sortable' => true],
                                 ['key' => null,               'label' => 'Type',     'align' => 'center', 'sortable' => false],
                                 ['key' => null,               'label' => 'Active',   'align' => 'center', 'sortable' => false],
                                 ['key' => null,               'label' => 'Status',   'align' => 'left',   'sortable' => false],
@@ -169,28 +167,6 @@
                                 </span>
                             </td>
 
-                            <td class="px-4 py-3 text-right">
-                                @if ($service->hasVehicleTypePrices())
-                                    <div class="space-y-0.5 text-xs">
-                                        <p class="text-slate-600 dark:text-gray-400">Moto <span class="font-semibold text-slate-900 dark:text-white">₱{{ number_format($service->priceForVehicleType('motorcycle'), 2) }}</span></p>
-                                        <p class="text-slate-600 dark:text-gray-400">SUV <span class="font-semibold text-slate-900 dark:text-white">₱{{ number_format($service->priceForVehicleType('suv'), 2) }}</span></p>
-                                        <p class="text-slate-600 dark:text-gray-400">Truck <span class="font-semibold text-slate-900 dark:text-white">₱{{ number_format($service->priceForVehicleType('truck'), 2) }}</span></p>
-                                    </div>
-                                @else
-                                    <p class="text-sm font-semibold text-slate-900 dark:text-white">
-                                        ₱{{ number_format($service->price, 2) }}
-                                    </p>
-                                @endif
-                            </td>
-
-                            <td class="px-4 py-3 text-center">
-                                @if ($service->duration_minutes)
-                                    <span class="text-sm text-slate-700 dark:text-gray-300">{{ $service->duration_minutes }} min</span>
-                                @else
-                                    <span class="text-xs text-slate-400 dark:text-gray-500">—</span>
-                                @endif
-                            </td>
-
                             <td class="px-4 py-3 text-center">
                                 @if ($service->is_vehicle_service)
                                     <span class="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-blue-700 dark:bg-blue-500/10 dark:text-blue-300">
@@ -250,6 +226,13 @@
 
                             <td class="px-4 py-3 text-right">
                                 <div class="inline-flex items-center gap-1">
+                                    <button wire:click="viewService({{ $service->id }})" title="Preview"
+                                            class="flex h-8 w-8 items-center justify-center rounded-lg text-blue-600 transition hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-500/10">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                        </svg>
+                                    </button>
                                     <a href="{{ route('owner.service_edit', $service->id) }}" title="Edit"
                                        class="flex h-8 w-8 items-center justify-center rounded-lg text-orange-600 transition hover:bg-orange-50 dark:text-orange-400 dark:hover:bg-orange-500/10">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -263,6 +246,121 @@
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                                         </svg>
                                     </button>
+                                    {{-- ═══════════════════════════════════════════════════ --}}
+                                    {{-- VIEW SERVICE MODAL --}}
+                                    {{-- ═══════════════════════════════════════════════════ --}}
+                                    @if ($this->viewingService)
+                                        @php $s = $this->viewingService; @endphp
+                                        <div wire:key="view-modal-{{ $s->id }}" 
+                                            x-data x-init="document.body.style.overflow='hidden'" x-destroy="document.body.style.overflow=''"
+                                            class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/70 px-4 py-6 backdrop-blur-sm">
+                                            <div class="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-200 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-2xl">
+                                                
+                                                {{-- Modal Header --}}
+                                                <div class="flex items-start justify-between border-b border-slate-200 dark:border-gray-800 px-6 py-5">
+                                                    <div>
+                                                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-gray-400">Service Preview</p>
+                                                        <h3 class="mt-1 text-lg font-bold text-slate-900 dark:text-white">{{ $s->name }}</h3>
+                                                        <div class="mt-2 flex items-center gap-2">
+                                                            <span class="inline-flex rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold text-slate-700 dark:bg-gray-800 dark:text-gray-300">
+                                                                {{ $s->category?->name ?? 'Uncategorized' }}
+                                                            </span>
+                                                            @if ($s->is_active)
+                                                                <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
+                                                                    <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span> Active
+                                                                </span>
+                                                            @else
+                                                                <span class="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:bg-gray-800 dark:text-gray-400">
+                                                                    <span class="h-1.5 w-1.5 rounded-full bg-slate-400"></span> Inactive
+                                                                </span>
+                                                            @endif
+                                                        </div>
+                                                    </div>
+                                                    <button wire:click="closeServiceModal" type="button" class="text-slate-400 hover:text-slate-600 dark:hover:text-gray-300">
+                                                        <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                                                    </button>
+                                                </div>
+
+                                                {{-- Modal Body --}}
+                                                <div class="flex-1 overflow-y-auto px-6 py-5 space-y-5">
+                                                    
+                                                    {{-- Description --}}
+                                                    <div>
+                                                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-gray-400 mb-2">Description</h4>
+                                                        <p class="text-sm leading-relaxed text-slate-700 dark:text-gray-300">
+                                                            {{ $s->description ?: 'No description provided for this service.' }}
+                                                        </p>
+                                                    </div>
+
+                                                    {{-- Duration --}}
+                                                    @if ($s->duration_minutes)
+                                                    <div>
+                                                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-gray-400 mb-2">Estimated Duration</h4>
+                                                        <div class="inline-flex items-center gap-2 rounded-lg bg-slate-50 dark:bg-gray-800/50 px-3 py-2 text-sm font-medium text-slate-700 dark:text-gray-300">
+                                                            <svg class="h-4 w-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                                <circle cx="12" cy="12" r="9" />
+                                                                <path stroke-linecap="round" d="M12 7v5l3 2" />
+                                                            </svg>
+                                                            ~{{ $s->duration_minutes }} minutes
+                                                        </div>
+                                                    </div>
+                                                    @endif
+
+                                                    {{-- Pricing --}}
+                                                    <div>
+                                                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-gray-400 mb-2">Pricing</h4>
+                                                        @if ($s->is_vehicle_service)
+                                                            <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                                                                @if ($s->price_motorcycle)
+                                                                    <div class="rounded-xl border border-slate-200 dark:border-gray-700 bg-slate-50 dark:bg-gray-800/40 p-3 text-center">
+                                                                        <p class="text-[10px] font-bold text-slate-500 dark:text-gray-400 uppercase">Motorcycle</p>
+                                                                        <p class="mt-1 font-bold text-slate-900 dark:text-white">₱{{ number_format($s->price_motorcycle, 2) }}</p>
+                                                                    </div>
+                                                                @endif
+                                                                @if ($s->price_suv || $s->price)
+                                                                    <div class="rounded-xl border border-slate-200 dark:border-gray-700 bg-slate-50 dark:bg-gray-800/40 p-3 text-center">
+                                                                        <p class="text-[10px] font-bold text-slate-500 dark:text-gray-400 uppercase">Sedan / SUV</p>
+                                                                        <p class="mt-1 font-bold text-slate-900 dark:text-white">₱{{ number_format($s->price_suv ?? $s->price, 2) }}</p>
+                                                                    </div>
+                                                                @endif
+                                                                @if ($s->price_truck)
+                                                                    <div class="rounded-xl border border-slate-200 dark:border-gray-700 bg-slate-50 dark:bg-gray-800/40 p-3 text-center">
+                                                                        <p class="text-[10px] font-bold text-slate-500 dark:text-gray-400 uppercase">Truck</p>
+                                                                        <p class="mt-1 font-bold text-slate-900 dark:text-white">₱{{ number_format($s->price_truck, 2) }}</p>
+                                                                    </div>
+                                                                @endif
+                                                            </div>
+                                                            @if ($s->vehicle_type_prices && count($s->vehicle_type_prices) > 0)
+                                                                <div class="mt-3 space-y-1">
+                                                                    @foreach ($s->vehicle_type_prices as $type => $vPrice)
+                                                                        <div class="flex justify-between text-xs text-slate-600 dark:text-gray-400 px-1">
+                                                                            <span class="capitalize">{{ str_replace('_', ' ', $type) }}</span>
+                                                                            <span class="font-semibold">₱{{ number_format($vPrice, 2) }}</span>
+                                                                        </div>
+                                                                    @endforeach
+                                                                </div>
+                                                            @endif
+                                                        @else
+                                                            <div class="inline-flex items-center gap-2 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 px-4 py-3 text-lg font-bold text-emerald-700 dark:text-emerald-400">
+                                                                ₱{{ number_format($s->price, 2) }}
+                                                            </div>
+                                                        @endif
+                                                    </div>
+
+                                                </div>
+
+                                                {{-- Modal Footer --}}
+                                                <div class="border-t border-slate-200 dark:border-gray-800 px-6 py-4 bg-slate-50 dark:bg-gray-900/50 flex justify-end gap-3">
+                                                    <button wire:click="closeServiceModal" type="button" class="rounded-xl border border-slate-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-5 py-2.5 text-sm font-semibold text-slate-700 dark:text-gray-200 hover:bg-slate-100 transition">
+                                                        Close
+                                                    </button>
+                                                    <a href="{{ route('owner.service_edit', $s->id) }}" wire:navigate class="rounded-xl bg-[#FF5E14] px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-[#D94E10] transition">
+                                                        Edit Service
+                                                    </a>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    @endif
                                 </div>
                             </td>
                         </tr>
