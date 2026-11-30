@@ -27,7 +27,7 @@ class ShopNeedsMoreInfo extends Notification
             'tenant_id'    => $this->tenant->id,
             'tenant_name'  => $this->tenant->name,
             'requirements' => $this->requirements,
-            'url'          => route('owner.business_setup'),
+            'url'          => route('owner.business_setup', absolute: false),
             'title'        => 'More info needed for ' . $this->tenant->name,
             'message'      => 'An admin needs additional details before approving your shop.',
         ];

@@ -23,20 +23,20 @@ class RoadsideStatusChanged extends Notification
     public function toDatabase(object $notifiable): array
     {
         $label = match ($this->status) {
-            'accepted'  => 'Help is on the way',
-            'arrived'   => 'Employee has arrived',
+            'accepted' => 'Help is on the way',
+            'arrived' => 'Employee has arrived',
             'completed' => 'Request completed',
-            default     => 'Request updated',
+            default => 'Request updated',
         };
 
         return [
-            'kind'           => 'roadside.status_changed',
-            'request_id'     => $this->request->id,
+            'kind' => 'roadside.status_changed',
+            'request_id' => $this->request->id,
             'request_number' => $this->request->request_number,
-            'status'         => $this->status,
-            'url'            => route('customer.map'),
-            'title'          => $label,
-            'message'        => 'Your request ' . $this->request->request_number . ': ' . $label,
+            'status' => $this->status,
+            'url' => route('customer.map', ['request' => $this->request->id], absolute: false),
+            'title' => $label,
+            'message' => 'Your request '.$this->request->request_number.': '.$label,
         ];
     }
 }

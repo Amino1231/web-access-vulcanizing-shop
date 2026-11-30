@@ -26,9 +26,9 @@ class UserSeeder extends Seeder
 
         // ─── Shop Owners ───────────────────────
         $owners = [
-            ['name' => 'Juan Dela Cruz',   'email' => 'owner@gmail.com',    'phone' => '09170000002', 'address' => 'Quezon City, Metro Manila'],
-            ['name' => 'Maria Santos',     'email' => 'owner2@gmail.com',   'phone' => '09170000003', 'address' => 'Cebu City, Cebu'],
-            ['name' => 'Pedro Reyes',      'email' => 'owner3@gmail.com',   'phone' => '09170000004', 'address' => 'Davao City, Davao del Sur'],
+            ['name' => 'Juan Dela Cruz',   'email' => 'owner@gmail.com',    'phone' => '09170000002', 'address' => 'Brgy. I, Victorias City'],
+            ['name' => 'Maria Santos',     'email' => 'owner2@gmail.com',   'phone' => '09170000003', 'address' => 'Brgy. VI, Victorias City'],
+            ['name' => 'Pedro Reyes',      'email' => 'owner3@gmail.com',   'phone' => '09170000004', 'address' => 'Brgy. XIII, Victorias City'],
         ];
 
         foreach ($owners as $owner) {
@@ -47,10 +47,10 @@ class UserSeeder extends Seeder
 
         // ─── Customers ─────────────────────────
         $customers = [
-            ['name' => 'Alice Reyes',   'email' => 'customer@gmail.com',   'phone' => '09171110001', 'address' => 'Makati, Metro Manila'],
-            ['name' => 'Bob Villanueva','email' => 'customer2@gmail.com',  'phone' => '09171110002', 'address' => 'Pasig, Metro Manila'],
-            ['name' => 'Carla Mendoza', 'email' => 'customer3@gmail.com',  'phone' => '09171110003', 'address' => 'Taguig, Metro Manila'],
-            ['name' => 'Daniel Ong',    'email' => 'customer4@gmail.com',  'phone' => '09171110004', 'address' => 'Mandaluyong, Metro Manila'],
+            ['name' => 'Alice Reyes',   'email' => 'customer@gmail.com',   'phone' => '09171110001', 'address' => 'Osmeña Ave., Victorias City'],
+            ['name' => 'Bob Villanueva','email' => 'customer2@gmail.com',  'phone' => '09171110002', 'address' => 'Brgy. VI, Victorias City'],
+            ['name' => 'Carla Mendoza', 'email' => 'customer3@gmail.com',  'phone' => '09171110003', 'address' => 'Brgy. XX, Victorias City'],
+            ['name' => 'Daniel Ong',    'email' => 'customer4@gmail.com',  'phone' => '09171110004', 'address' => 'Brgy. XIII, Victorias City'],
         ];
 
         foreach ($customers as $customer) {

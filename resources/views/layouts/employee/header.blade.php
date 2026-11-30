@@ -166,10 +166,6 @@
                         class="flex items-center rounded-lg px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100 dark:text-gray-200 dark:hover:bg-gray-700">
                         Profile
                     </a>
-                    <a href="{{ route('employee.update_profile') }}"
-                        class="flex items-center rounded-lg px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100 dark:text-gray-200 dark:hover:bg-gray-700">
-                        Update profile
-                    </a>
                     <div class="my-1 border-t border-slate-100 dark:border-gray-700"></div>
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf

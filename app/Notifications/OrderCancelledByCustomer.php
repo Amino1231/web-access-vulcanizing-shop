@@ -20,14 +20,17 @@ class OrderCancelledByCustomer extends Notification
     public function toDatabase(object $notifiable): array
     {
         return [
-            'kind'         => 'order.cancelled_by_customer',
-            'order_id'     => $this->order->id,
+            'kind' => 'order.cancelled_by_customer',
+            'order_id' => $this->order->id,
             'order_number' => $this->order->order_number,
-            'customer_name'=> $this->order->customer?->name,
-            'url'          => route('owner.order_management'),
-            'title'        => 'Order cancelled by customer',
-            'message'      => ($this->order->customer?->name ?? 'A customer')
-                              . ' cancelled ' . $this->order->order_number . '.',
+            'customer_name' => $this->order->customer?->name,
+            'url' => route('owner.order_management', [
+                'search' => $this->order->order_number,
+                'statusFilter' => 'all',
+            ], absolute: false).'#order-'.$this->order->id,
+            'title' => 'Order cancelled by customer',
+            'message' => ($this->order->customer?->name ?? 'A customer')
+                              .' cancelled '.$this->order->order_number.'.',
         ];
     }
 }

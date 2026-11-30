@@ -97,8 +97,8 @@
                 } : null;
             @endphp
 
-            <article wire:key="rsr-{{ $req->id }}"
-                class="flex flex-col rounded-2xl border border-slate-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-5 shadow-sm">
+            <article id="roadside-{{ $req->id }}" wire:key="rsr-{{ $req->id }}"
+                class="flex scroll-mt-24 flex-col rounded-2xl border border-slate-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-5 shadow-sm">
 
                 {{-- Top row: number + status --}}
                 <div class="mb-3 flex items-start justify-between gap-3">
@@ -149,15 +149,20 @@
                     <p class="mt-1 text-xs text-slate-700 dark:text-gray-300">
                         {{ $req->address ?: 'Pinned on map' }}
                     </p>
-                    <a href="https://www.google.com/maps?q={{ $req->latitude }},{{ $req->longitude }}" target="_blank"
-                        class="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-[#FF5E14] hover:underline">
-                        <svg class="h-3 w-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round"
-                                d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                        </svg>
-                        Open in Google Maps
-                    </a>
+                    @if ($req->latitude && $req->longitude)
+                        <a href="https://www.google.com/maps?q={{ $req->latitude }},{{ $req->longitude }}" target="_blank"
+                            class="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-[#FF5E14] hover:underline">
+                            <svg class="h-3 w-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                            </svg>
+                            Open in Google Maps
+                        </a>
+                        <div wire:ignore class="mt-2 overflow-hidden rounded-lg border border-slate-200 dark:border-gray-700">
+                            <div id="roadside-map-{{ $req->id }}" class="h-40 w-full" data-lat="{{ $req->latitude }}" data-lng="{{ $req->longitude }}" data-address="{{ e($req->address ?: 'Customer location') }}"></div>
+                        </div>
+                    @endif
                 </div>
 
                 {{-- Vehicle --}}
@@ -335,4 +340,37 @@
         </div>
     </div>
     @endif
+
+    <script>
+        function initOwnerRoadsideMaps() {
+            if (typeof L === 'undefined') return;
+            document.querySelectorAll('[id^="roadside-map-"]').forEach((el) => {
+                if (el.dataset.ready === '1' && el.classList.contains('leaflet-container')) return;
+                if (el._leaflet_id) { try { el._leaflet_id = null; } catch (_) {} el.innerHTML = ''; el.className = el.className.replace(/\bleaflet-[^\s]*/g, '').trim(); }
+                const lat = parseFloat(el.dataset.lat);
+                const lng = parseFloat(el.dataset.lng);
+                if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+                el.dataset.ready = '1';
+                const map = L.map(el, { scrollWheelZoom: false, zoomControl: false }).setView([lat, lng], 15);
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    maxZoom: 19,
+                    attribution: '&copy; OpenStreetMap'
+                }).addTo(map);
+                const icon = L.divIcon({
+                    className: '',
+                    html: '<div style="width:14px;height:14px;background:#dc2626;border:2px solid #fff;border-radius:9999px;box-shadow:0 2px 6px rgba(0,0,0,.35)"></div>',
+                    iconSize: [14, 14],
+                    iconAnchor: [7, 7],
+                });
+                L.marker([lat, lng], { icon }).addTo(map).bindPopup(el.dataset.address || 'Customer location');
+                setTimeout(() => map.invalidateSize(), 150);
+            });
+        }
+        document.addEventListener('DOMContentLoaded', initOwnerRoadsideMaps);
+        document.addEventListener('livewire:navigated', initOwnerRoadsideMaps);
+        document.addEventListener('livewire:init', () => {
+            Livewire.hook('morph.updated', () => setTimeout(initOwnerRoadsideMaps, 50));
+        });
+        if (document.readyState !== 'loading') setTimeout(initOwnerRoadsideMaps, 0);
+    </script>
 </div>

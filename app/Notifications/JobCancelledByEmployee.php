@@ -3,7 +3,6 @@
 namespace App\Notifications;
 
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\BroadcastMessage;
 use Illuminate\Notifications\Notification;
 
@@ -13,7 +12,7 @@ class JobCancelledByEmployee extends Notification
 
     public function __construct(
         public string $jobType,
-        public int    $jobId,
+        public int $jobId,
         public string $jobNumber,
         public string $employeeName,
     ) {}
@@ -28,13 +27,15 @@ class JobCancelledByEmployee extends Notification
         $isRoadside = $this->jobType === 'roadside';
 
         return [
-            'kind'    => 'owner.job_cancelled',
-            'title'   => $isRoadside ? 'Roadside job cancelled' : 'Appointment cancelled',
+            'kind' => 'owner.job_cancelled',
+            'title' => $isRoadside ? 'Roadside job cancelled' : 'Appointment cancelled',
             'message' => "{$this->employeeName} cancelled {$this->jobNumber}.",
-            'url'     => route($isRoadside ? 'owner.roadside' : 'owner.appointments'),
+            'url' => $isRoadside
+                ? route('owner.roadside', ['search' => $this->jobNumber, 'statusFilter' => 'all'], absolute: false).'#roadside-'.$this->jobId
+                : route('owner.appointments', ['search' => $this->jobNumber, 'statusFilter' => 'all'], absolute: false).'#appointment-'.$this->jobId,
             'job' => [
-                'type'   => $this->jobType,
-                'id'     => $this->jobId,
+                'type' => $this->jobType,
+                'id' => $this->jobId,
                 'number' => $this->jobNumber,
             ],
             'actor' => ['name' => $this->employeeName],

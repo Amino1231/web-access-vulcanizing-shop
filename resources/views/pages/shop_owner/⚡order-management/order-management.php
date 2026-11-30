@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -21,8 +22,10 @@ new #[Layout('layouts.shop_owner')] class extends Component
 {
     use WithPagination;
 
+    #[Url(history: true)]
     public string $statusFilter = 'pending';
 
+    #[Url(history: true)]
     public string $search = '';
 
     public int $perPage = 15;
@@ -56,7 +59,7 @@ new #[Layout('layouts.shop_owner')] class extends Component
                 'customer:id,name,email',
                 'items:id,order_id,product_id,variant_id,product_name,variant_label,sku,quantity,unit_price,line_total',
             ])
-            ->when($this->statusFilter !== '', fn ($q) => $q->where('status', $this->statusFilter))
+            ->when(! in_array($this->statusFilter, ['', 'all'], true), fn ($q) => $q->where('status', $this->statusFilter))
             ->when($this->search !== '', function ($q) {
                 $term = '%'.$this->search.'%';
                 $q->where(function ($sub) use ($term) {

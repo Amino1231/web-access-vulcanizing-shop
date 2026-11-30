@@ -19,14 +19,24 @@ new #[Layout('layouts.employee')] #[Title('Roadside Job · Employee')] class ext
 
     public string $notes = '';
 
+    public ?Employee $assignedEmployee = null;
+
     public function mount(RoadSideRequest $job): void
     {
-        // Authorization: employee must be assigned to this job
-        $employee = Auth::user()?->currentEmployee();
-        abort_unless($employee, 403);
+        $user = Auth::user();
+        abort_unless($user, 403);
 
-        $assigned = $job->assignments()->where('employee_id', $employee->id)->exists();
-        abort_unless($assigned, 403);
+        $employeeIds = $user->employee()->pluck('id');
+
+        $assignment = $job->assignments()
+            ->whereIn('employee_id', $employeeIds)
+            ->first();
+
+        abort_unless($assignment, 403);
+
+        $this->assignedEmployee = $user->employee()
+            ->whereKey($assignment->employee_id)
+            ->first();
 
         $this->job = $job->load([
             'customer:id,name,phone,email',
@@ -39,7 +49,7 @@ new #[Layout('layouts.employee')] #[Title('Roadside Job · Employee')] class ext
     #[Computed]
     public function employee(): ?Employee
     {
-        return Auth::user()?->currentEmployee();
+        return $this->assignedEmployee ?? Auth::user()?->currentEmployee();
     }
 
     public function accept(): void

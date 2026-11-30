@@ -27,7 +27,7 @@ class ShopRejected extends Notification
             'tenant_id'   => $this->tenant->id,
             'tenant_name' => $this->tenant->name,
             'reason'      => $this->reason,
-            'url'         => route('owner.business_setup'),
+            'url'         => route('owner.business_setup', absolute: false),
             'title'       => 'Your shop application was rejected',
             'message'     => $this->reason,
         ];

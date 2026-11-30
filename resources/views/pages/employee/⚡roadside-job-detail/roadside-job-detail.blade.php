@@ -93,10 +93,20 @@
                     </div>
                     <div class="min-w-0 flex-1">
                         <p class="text-sm font-semibold text-slate-900 dark:text-white">
-                            {{ $job->location ?? 'No location provided' }}
+                            {{ $job->address ?: 'No location provided' }}
                         </p>
-                        @if ($job->location)
-                            <a href="https://www.google.com/maps/search/?api=1&query={{ urlencode($job->location) }}"
+                        @if ($job->latitude && $job->longitude)
+                            <a href="https://www.google.com/maps?q={{ $job->latitude }},{{ $job->longitude }}"
+                               target="_blank" rel="noopener"
+                               class="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-[#FF5E14] hover:underline">
+                                Open in Google Maps
+                                <svg class="h-3 w-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                          d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                                </svg>
+                            </a>
+                        @elseif ($job->address)
+                            <a href="https://www.google.com/maps/search/?api=1&query={{ urlencode($job->address) }}"
                                target="_blank" rel="noopener"
                                class="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-[#FF5E14] hover:underline">
                                 Open in Google Maps
@@ -108,6 +118,44 @@
                         @endif
                     </div>
                 </div>
+
+                @if ($job->latitude && $job->longitude)
+                    <div wire:ignore class="mt-4 overflow-hidden rounded-xl border border-slate-200 dark:border-gray-700">
+                        <div id="roadside-job-map" class="h-64 w-full" data-lat="{{ $job->latitude }}" data-lng="{{ $job->longitude }}" data-address="{{ e($job->address ?: 'Customer location') }}"></div>
+                    </div>
+                    <script>
+                        function initRoadsideJobMap() {
+                            const el = document.getElementById('roadside-job-map');
+                            if (!el || typeof L === 'undefined') return;
+                            if (el.dataset.ready === '1' && el.classList.contains('leaflet-container')) return;
+                            if (el._leaflet_id) { try { el._leaflet_id = null; } catch (_) {} el.innerHTML = ''; el.className = el.className.replace(/\bleaflet-[^\s]*/g, '').trim(); }
+                            const lat = parseFloat(el.dataset.lat);
+                            const lng = parseFloat(el.dataset.lng);
+                            if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+                            el.dataset.ready = '1';
+                            const map = L.map(el, { scrollWheelZoom: false }).setView([lat, lng], 16);
+                            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                                maxZoom: 19,
+                                attribution: '&copy; OpenStreetMap'
+                            }).addTo(map);
+                            const icon = L.divIcon({
+                                className: '',
+                                html: '<div style="width:18px;height:18px;background:#dc2626;border:3px solid #fff;border-radius:9999px;box-shadow:0 2px 8px rgba(0,0,0,.35)"></div>',
+                                iconSize: [18, 18],
+                                iconAnchor: [9, 9],
+                            });
+                            L.marker([lat, lng], { icon }).addTo(map)
+                                .bindPopup(el.dataset.address || 'Customer location').openPopup();
+                            setTimeout(() => map.invalidateSize(), 150);
+                        }
+                        document.addEventListener('DOMContentLoaded', initRoadsideJobMap);
+                        document.addEventListener('livewire:navigated', initRoadsideJobMap);
+                        document.addEventListener('livewire:init', () => {
+                            Livewire.hook('morph.updated', () => setTimeout(initRoadsideJobMap, 50));
+                        });
+                        if (document.readyState !== 'loading') setTimeout(initRoadsideJobMap, 0);
+                    </script>
+                @endif
             </section>
 
             {{-- Customer --}}

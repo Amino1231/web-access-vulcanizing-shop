@@ -47,7 +47,7 @@
                                 </div>
 
                                 {{-- Image --}}
-                                <img src="{{ asset('storage/' . $row['product']->ft_img) }}"
+                                <img src="{{ $row['product']->ft_img ? asset('storage/' . $row['product']->ft_img) : asset('images/default-product.svg') }}"
                                      alt="{{ $row['product']->name }}"
                                      class="h-20 w-20 rounded-xl object-cover border border-slate-200 dark:border-gray-700" />
 

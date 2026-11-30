@@ -156,7 +156,7 @@ new #[Layout('layouts.shop_owner')] class extends Component
             'cost_price' => (float) $product->cost_price,
             'selling_price' => (float) $product->selling_price,
             'description' => $product->description,
-            'image' => $product->ft_img ? asset('storage/' . $product->ft_img) : asset('images/default-product.png'),
+            'image' => $product->ft_img ? asset('storage/' . $product->ft_img) : asset('images/default-product.svg'),
             'attachments' => collect($product->attachments ?? [])
                 ->map(fn ($path) => asset('storage/' . $path))
                 ->toArray(),

@@ -23,7 +23,7 @@ class ShopSuspended extends Notification
             'kind'        => 'shop.suspended',
             'tenant_id'   => $this->tenant->id,
             'tenant_name' => $this->tenant->name,
-            'url'         => route('owner.business_status'),
+            'url'         => route('owner.business_status', absolute: false),
             'title'       => 'Your shop was suspended',
             'message'     => 'Contact support to appeal this decision.',
         ];

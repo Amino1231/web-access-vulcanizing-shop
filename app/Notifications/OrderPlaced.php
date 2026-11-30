@@ -20,16 +20,19 @@ class OrderPlaced extends Notification
     public function toDatabase(object $notifiable): array
     {
         return [
-            'kind'         => 'order.placed',
-            'order_id'     => $this->order->id,
+            'kind' => 'order.placed',
+            'order_id' => $this->order->id,
             'order_number' => $this->order->order_number,
-            'customer_name'=> $this->order->customer?->name,
-            'total'        => (float) $this->order->total,
-            'url'          => route('owner.order_management'),
-            'title'        => 'New order received',
-            'message'      => ($this->order->customer?->name ?? 'A customer')
-                              . ' placed ' . $this->order->order_number
-                              . ' · ₱' . number_format($this->order->total, 2),
+            'customer_name' => $this->order->customer?->name,
+            'total' => (float) $this->order->total,
+            'url' => route('owner.order_management', [
+                'search' => $this->order->order_number,
+                'statusFilter' => 'all',
+            ], absolute: false).'#order-'.$this->order->id,
+            'title' => 'New order received',
+            'message' => ($this->order->customer?->name ?? 'A customer')
+                              .' placed '.$this->order->order_number
+                              .' · ₱'.number_format($this->order->total, 2),
         ];
     }
 }

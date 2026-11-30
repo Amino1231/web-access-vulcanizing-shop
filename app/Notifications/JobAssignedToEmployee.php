@@ -37,14 +37,18 @@ class JobAssignedToEmployee extends Notification
             ? "Emergency at {$this->location}. Scheduled: {$this->scheduledAt}."
             : "{$this->serviceName} on {$this->scheduledAt}.";
 
+        $url = $isRoadside
+            ? route('employee.roadside_job_detail', $this->jobId, absolute: false)
+            : route('employee.appointment_detail', $this->jobId, absolute: false);
+
         return [
-            'kind'    => 'employee.job_assigned',
-            'title'   => $title,
+            'kind' => 'employee.job_assigned',
+            'title' => $title,
             'message' => $message,
-            'url'     => route('employee.dashboard'),
+            'url' => $url,
             'job' => [
-                'type'   => $this->jobType,
-                'id'     => $this->jobId,
+                'type' => $this->jobType,
+                'id' => $this->jobId,
                 'number' => $this->jobNumber,
             ],
             'urgency' => $this->urgency,
