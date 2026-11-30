@@ -89,7 +89,7 @@ new #[Layout('layouts.employee')] #[Title('Roadside Jobs · Employee')] class ex
             ->whereHas('assignments', fn ($q) => $q->where('employee_id', $scope['employee_id']))
             ->with([
                 'customer:id,name,phone',
-                'vehicle:id,brand,model,plate_number',
+                'vehicle:id,brand,model,vehicle_type',
             ])
             ->when($this->statusFilter === 'active', fn ($q) => $q->whereIn('status', [
                 'assigned', 'accepted', 'arrived', 'in_progress',

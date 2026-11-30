@@ -21,6 +21,9 @@ new #[Layout('layouts.shop_owner')] class extends Component
     public string $category_id = '';
     public ?int $duration_minutes = 30;
     public float $price = 0;
+    public float $price_motorcycle = 0;
+    public float $price_suv = 0;
+    public float $price_truck = 0;
     public bool $is_vehicle_service = true;
     public bool $is_active = true;
     public string $status = 'published';
@@ -47,6 +50,9 @@ new #[Layout('layouts.shop_owner')] class extends Component
         $this->category_id        = (string) $serviceModel->service_category_id;
         $this->duration_minutes   = (int) $serviceModel->duration_minutes;
         $this->price              = (float) $serviceModel->price;
+        $this->price_motorcycle   = (float) ($serviceModel->price_motorcycle ?? $serviceModel->price);
+        $this->price_suv          = (float) ($serviceModel->price_suv ?? $serviceModel->price);
+        $this->price_truck        = (float) ($serviceModel->price_truck ?? $serviceModel->price);
         $this->is_vehicle_service = (bool) $serviceModel->is_vehicle_service;
         $this->is_active          = (bool) $serviceModel->is_active;
 
@@ -116,7 +122,7 @@ new #[Layout('layouts.shop_owner')] class extends Component
 
         $service = Service::where('tenant_id', $tenantId)->findOrFail($this->serviceId);
 
-        $this->validate([
+        $rules = [
             'name'               => ['required', 'string', 'max:255'],
             'description'        => ['nullable', 'string'],
             'category_id'        => [
@@ -124,11 +130,20 @@ new #[Layout('layouts.shop_owner')] class extends Component
                 Rule::exists('service_categories', 'id')->where('tenant_id', $tenantId),
             ],
             'duration_minutes'   => ['nullable', 'integer', 'min:0', 'max:1440'],
-            'price'              => ['required', 'numeric', 'min:0'],
             'is_vehicle_service' => ['boolean'],
             'is_active'          => ['boolean'],
             'status'             => ['required', Rule::in(array_column(PostStatus::cases(), 'value'))],
-        ]);
+        ];
+
+        if ($this->is_vehicle_service) {
+            $rules['price_motorcycle'] = ['required', 'numeric', 'min:0'];
+            $rules['price_suv']        = ['required', 'numeric', 'min:0'];
+            $rules['price_truck']      = ['required', 'numeric', 'min:0'];
+        } else {
+            $rules['price'] = ['required', 'numeric', 'min:0'];
+        }
+
+        $this->validate($rules);
 
         DB::transaction(function () use ($tenantId, $service) {
             $slug = Str::slug($this->name) ?: $service->slug ?? 'service';
@@ -149,7 +164,10 @@ new #[Layout('layouts.shop_owner')] class extends Component
                 'name'                => $this->name,
                 'description'         => $this->description,
                 'duration_minutes'    => $this->duration_minutes,
-                'price'               => $this->price,
+                'price'               => $this->is_vehicle_service ? $this->price_suv : $this->price,
+                'price_motorcycle'    => $this->is_vehicle_service ? $this->price_motorcycle : null,
+                'price_suv'           => $this->is_vehicle_service ? $this->price_suv : null,
+                'price_truck'         => $this->is_vehicle_service ? $this->price_truck : null,
                 'is_vehicle_service'  => $this->is_vehicle_service,
                 'is_active'           => $this->is_active,
             ]);

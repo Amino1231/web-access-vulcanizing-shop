@@ -53,7 +53,10 @@
                 @endif
             </div>
             <div class="shrink-0 text-right">
-                <p class="text-2xl font-bold text-[#FF5E14]">₱{{ number_format($post->price, 2) }}</p>
+                @if ($post->service?->hasVehicleTypePrices())
+                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-gray-500">From</p>
+                @endif
+                <p class="text-2xl font-bold text-[#FF5E14]">₱{{ number_format($post->service?->startingPrice() ?? $post->price, 2) }}</p>
                 @if ($post->service?->duration_minutes)
                 <p class="text-xs text-slate-500 dark:text-gray-400">
                     ~{{ $post->service->duration_minutes }} min
@@ -66,6 +69,32 @@
         <div class="rounded-2xl border border-slate-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-5">
             <h2 class="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-slate-500 dark:text-gray-400">About</h2>
             <p class="text-sm leading-relaxed text-slate-600 dark:text-gray-400">{{ $post->description }}</p>
+        </div>
+        @endif
+
+        @if ($post->service?->hasVehicleTypePrices())
+        @php $selectedTier = $vehicleType !== '' ? \App\Models\Service::vehiclePriceTier($vehicleType) : null; @endphp
+        <div class="rounded-2xl border border-slate-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-5">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                    <h2 class="text-xs font-bold uppercase tracking-[0.18em] text-slate-500 dark:text-gray-400">Rates by vehicle type</h2>
+                    <p class="mt-1 text-xs text-slate-500 dark:text-gray-400">Choose your vehicle type when booking to apply the right rate.</p>
+                </div>
+                @if ($vehicleType !== '')
+                <span class="rounded-full bg-orange-100 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#FF5E14] dark:bg-orange-500/10 dark:text-orange-300">
+                    {{ $this->vehicleTypes[$vehicleType] ?? 'Vehicle' }}
+                </span>
+                @endif
+            </div>
+
+            <div class="mt-4 grid gap-3 sm:grid-cols-4">
+                @foreach ($post->service?->vehicleTypePrices() ?? [] as $item)
+                <div class="rounded-xl border p-3 transition flex flex-col items-center">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-gray-400">{{ $item['label'] }}</p>
+                    <p class="mt-1 text-lg font-bold text-slate-900 dark:text-white">₱{{ number_format($item['price'], 2) }}</p>
+                </div>
+                @endforeach
+            </div>
         </div>
         @endif
 
@@ -141,33 +170,33 @@
                 <div>
                     <h3 class="text-sm font-semibold text-slate-900 dark:text-white">Vehicle details</h3>
                     <p class="mt-0.5 text-xs text-slate-500 dark:text-gray-400">
+                        @if ($post->service?->is_vehicle_service)
+                        Select your vehicle type so the correct rate applies. Brand and model are optional.
+                        @else
                         Optional — fill in what you know. Leave blank if you don't want to specify.
+                        @endif
                     </p>
                 </div>
 
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div class="min-w-0">
-                        <label for="plateNumber"
-                            class="mb-2 block text-sm font-medium text-slate-700 dark:text-gray-300">
-                            Plate Number <span class="text-slate-400">(optional)</span>
-                        </label>
-                        <input wire:model="plateNumber" id="plateNumber" type="text" placeholder="e.g. ABC 1234"
-                            class="block w-full rounded-xl border border-slate-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-100" />
-                        @error('plateNumber') <p class="mt-1.5 text-xs text-red-600">{{ $message }}</p> @enderror
-                    </div>
-
-                    <div class="min-w-0">
                         <label for="vehicleType"
                             class="mb-2 block text-sm font-medium text-slate-700 dark:text-gray-300">
-                            Vehicle Type <span class="text-slate-400">(optional)</span>
+                            Vehicle Type @if ($post->service?->is_vehicle_service)<span class="text-red-500">*</span>@else<span class="text-slate-400">(optional)</span>@endif
                         </label>
-                        <select wire:model="vehicleType" id="vehicleType"
+                        <select wire:model.live="vehicleType" id="vehicleType"
                             class="block w-full rounded-xl border border-slate-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-100">
                             <option value="">Select a type</option>
                             @foreach ($this->vehicleTypes as $value => $label)
                             <option value="{{ $value }}">{{ $label }}</option>
                             @endforeach
                         </select>
+                        @if ($vehicleType === 'other')
+                            <div class="mt-2">
+                                <label class="block text-xs text-slate-500 dark:text-gray-400">Please Specify</label>
+                                <input type="text" wire:model.live="otherVehicleSpec" placeholder="e.g. Custom built motorcycle" class="mt-1 block w-full rounded-xl border border-slate-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-100 dark:focus:ring-orange-500/20" />
+                            </div>
+                        @endif
                         @error('vehicleType') <p class="mt-1.5 text-xs text-red-600">{{ $message }}</p> @enderror
                     </div>
 
@@ -198,6 +227,30 @@
                         @error('yearModel') <p class="mt-1.5 text-xs text-red-600">{{ $message }}</p> @enderror
                     </div>
                 </div>
+            </div>
+
+            @php
+                $service = $post->service;
+                $estimatedPrice = $service?->is_vehicle_service
+                    ? ($vehicleType !== '' ? $service->priceForVehicleType($vehicleType) : $service->startingPrice())
+                    : (float) ($service?->price ?? $post->price);
+            @endphp
+            <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-orange-200 bg-orange-50/70 px-4 py-3 dark:border-orange-500/30 dark:bg-orange-500/10">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-wider text-orange-700 dark:text-orange-300">Estimated service price</p>
+                    <p class="mt-0.5 text-[11px] text-slate-600 dark:text-gray-400">
+                        @if ($service?->is_vehicle_service)
+                            @if ($vehicleType !== '')
+                                {{ $this->vehicleTypes[$vehicleType] ?? 'Vehicle' }} rate
+                            @else
+                                From — select a vehicle type for the exact rate
+                            @endif
+                        @else
+                            Fixed rate
+                        @endif
+                    </p>
+                </div>
+                <p class="text-2xl font-bold text-[#FF5E14]">₱{{ number_format($estimatedPrice, 2) }}</p>
             </div>
 
             <div>

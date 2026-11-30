@@ -20,6 +20,9 @@ new #[Layout('layouts.shop_owner')] class extends Component
     public string $category_id = '';
     public ?int $duration_minutes = 30;
     public float $price = 0;
+    public float $price_motorcycle = 0;
+    public float $price_suv = 0;
+    public float $price_truck = 0;
     public bool $is_vehicle_service = true;
     public bool $is_active = true;
     public string $status = 'published';
@@ -106,7 +109,7 @@ new #[Layout('layouts.shop_owner')] class extends Component
             return;
         }
 
-        $this->validate([
+        $rules = [
             'name'               => ['required', 'string', 'max:255'],
             'description'        => ['nullable', 'string'],
             'category_id'        => [
@@ -114,11 +117,20 @@ new #[Layout('layouts.shop_owner')] class extends Component
                 Rule::exists('service_categories', 'id')->where('tenant_id', $tenantId),
             ],
             'duration_minutes'   => ['nullable', 'integer', 'min:0', 'max:1440'],
-            'price'              => ['required', 'numeric', 'min:0'],
             'is_vehicle_service' => ['boolean'],
             'is_active'          => ['boolean'],
             'status'             => ['required', Rule::in(array_column(PostStatus::cases(), 'value'))],
-        ]);
+        ];
+
+        if ($this->is_vehicle_service) {
+            $rules['price_motorcycle'] = ['required', 'numeric', 'min:0'];
+            $rules['price_suv']        = ['required', 'numeric', 'min:0'];
+            $rules['price_truck']      = ['required', 'numeric', 'min:0'];
+        } else {
+            $rules['price'] = ['required', 'numeric', 'min:0'];
+        }
+
+        $this->validate($rules);
 
         DB::transaction(function () use ($tenantId) {
             $slug = $this->uniqueSlug($tenantId, $this->name);
@@ -129,7 +141,10 @@ new #[Layout('layouts.shop_owner')] class extends Component
                 'name'                => $this->name,
                 'description'         => $this->description,
                 'duration_minutes'    => $this->duration_minutes,
-                'price'               => $this->price,
+                'price'               => $this->is_vehicle_service ? $this->price_suv : $this->price,
+                'price_motorcycle'    => $this->is_vehicle_service ? $this->price_motorcycle : null,
+                'price_suv'           => $this->is_vehicle_service ? $this->price_suv : null,
+                'price_truck'         => $this->is_vehicle_service ? $this->price_truck : null,
                 'is_vehicle_service'  => $this->is_vehicle_service,
                 'is_active'           => $this->is_active,
             ]);
@@ -151,7 +166,8 @@ new #[Layout('layouts.shop_owner')] class extends Component
         // Reset form
         $this->reset([
             'name', 'description', 'category_id',
-            'price', 'newCategoryName', 'newCategoryDescription',
+            'price', 'price_motorcycle', 'price_suv', 'price_truck',
+            'newCategoryName', 'newCategoryDescription',
         ]);
         $this->duration_minutes = 30;
         $this->is_vehicle_service = true;

@@ -167,11 +167,27 @@
 
                 {{-- Vehicle --}}
                 @if ($req->vehicle)
+                @php
+                    $vehicleName = trim(($req->vehicle->brand ?? '') . ' ' . ($req->vehicle->model ?? ''));
+                    $vehicleType = $req->vehicle->vehicle_type ? strtolower($req->vehicle->vehicle_type) : null;
+                    $vehicleSpec = $req->vehicle->vehicle_spec ?? '';
+                @endphp
                 <div class="mb-3 text-xs text-slate-600 dark:text-gray-400">
                     <span class="font-semibold text-slate-800 dark:text-gray-200">
-                        {{ $req->vehicle->plate_number ?? '—' }}
+                        {{ $vehicleName !== '' ? $vehicleName : '' }}
+                        @if ($vehicleType === 'other')
+                            @if ($vehicleSpec)
+                                {{ 'Specify: ' . $vehicleSpec }}
+                            @else
+                                {{ '-- Please Specify --' }}
+                            @endif
+                        @elseif ($vehicleType)
+                            {{ ucfirst($vehicleType) }}
+                        @endif
                     </span>
-                    · {{ trim(($req->vehicle->brand ?? '') . ' ' . ($req->vehicle->model ?? '')) ?: '—' }}
+                    @if ($vehicleName !== '' && $vehicleType)
+                        · {{ ucfirst($vehicleType) }}
+                    @endif
                 </div>
                 @endif
 

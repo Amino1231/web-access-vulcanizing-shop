@@ -212,14 +212,17 @@
                     <p class="text-sm font-semibold text-slate-900 dark:text-white">
                         {{ trim(($job->vehicle->brand ?? '') . ' ' . ($job->vehicle->model ?? '')) ?: '—' }}
                         @if ($job->vehicle->vehicle_type)
-                            <span class="text-slate-500 dark:text-gray-400">· {{ ucfirst($job->vehicle->vehicle_type) }}</span>
+                            @php
+                                $vt = strtolower($job->vehicle->vehicle_type);
+                            @endphp
+                            @if ($vt === 'other')
+                                <span class="text-slate-500 dark:text-gray-400">· Other — Please Specify</span>
+                            @else
+                                <span class="text-slate-500 dark:text-gray-400">· {{ ucfirst($job->vehicle->vehicle_type) }}</span>
+                            @endif
                         @endif
                     </p>
-                    @if ($job->vehicle->plate_number)
-                        <p class="mt-0.5 font-mono text-xs text-slate-500 dark:text-gray-400">
-                            {{ $job->vehicle->plate_number }}
-                        </p>
-                    @endif
+
                 </section>
             @endif
 

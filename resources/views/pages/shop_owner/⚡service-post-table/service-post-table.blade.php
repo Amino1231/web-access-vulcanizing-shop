@@ -170,9 +170,17 @@
                             </td>
 
                             <td class="px-4 py-3 text-right">
-                                <p class="text-sm font-semibold text-slate-900 dark:text-white">
-                                    ₱{{ number_format($service->price, 2) }}
-                                </p>
+                                @if ($service->hasVehicleTypePrices())
+                                    <div class="space-y-0.5 text-xs">
+                                        <p class="text-slate-600 dark:text-gray-400">Moto <span class="font-semibold text-slate-900 dark:text-white">₱{{ number_format($service->priceForVehicleType('motorcycle'), 2) }}</span></p>
+                                        <p class="text-slate-600 dark:text-gray-400">SUV <span class="font-semibold text-slate-900 dark:text-white">₱{{ number_format($service->priceForVehicleType('suv'), 2) }}</span></p>
+                                        <p class="text-slate-600 dark:text-gray-400">Truck <span class="font-semibold text-slate-900 dark:text-white">₱{{ number_format($service->priceForVehicleType('truck'), 2) }}</span></p>
+                                    </div>
+                                @else
+                                    <p class="text-sm font-semibold text-slate-900 dark:text-white">
+                                        ₱{{ number_format($service->price, 2) }}
+                                    </p>
+                                @endif
                             </td>
 
                             <td class="px-4 py-3 text-center">

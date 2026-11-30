@@ -22,7 +22,7 @@ new #[Layout('layouts.customer')] class extends Component
     public function appointments()
     {
         return Appointment::query()
-            ->with(['tenant:id,name', 'employee:id,name', 'vehicle:id,plate_number'])
+            ->with(['tenant:id,name', 'employee:id,name', 'vehicle:id,brand,model,vehicle_type'])
             ->where('customer_id', Auth::id())
             ->when($this->statusFilter !== '', fn ($q) => $q->where('status', $this->statusFilter))
             ->orderByDesc('start_time')

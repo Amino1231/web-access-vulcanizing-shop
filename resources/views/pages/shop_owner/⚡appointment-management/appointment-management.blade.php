@@ -108,10 +108,26 @@
 
                             <td class="px-4 py-3 text-sm text-slate-700 dark:text-gray-300">
                                 @if ($appt->vehicle)
-                                    <p class="font-medium">{{ $appt->vehicle->plate_number ?? '—' }}</p>
-                                    <p class="text-xs text-slate-500 dark:text-gray-400">
-                                        {{ trim(($appt->vehicle->brand ?? '') . ' ' . ($appt->vehicle->model ?? '')) ?: '—' }}
-                                    </p>
+                                    @php
+                                        $vehicleName = trim(($appt->vehicle->brand ?? '') . ' ' . ($appt->vehicle->model ?? ''));
+                                        $vehicleType = $appt->vehicle->vehicle_type ? strtolower($appt->vehicle->vehicle_type) : null;
+                                        $vehicleSpec = $appt->vehicle->vehicle_spec ?? '';
+                                    @endphp
+                                    <p class="font-medium">{{ $vehicleName !== '' ? $vehicleName : '' }}</p>
+                                    @if ($vehicleType === 'other')
+                                        @if ($vehicleSpec)
+                                            <p class="text-xs text-slate-500 dark:text-gray-400">Specify: {{ $vehicleSpec }}</p>
+                                        @else
+                                            <p class="text-xs text-slate-500 dark:text-gray-400">Other — Please Specify</p>
+                                        @endif
+                                    @elseif ($vehicleType)
+                                        <p class="font-medium">{{ $vehicleType }}</p>
+                                        @if ($vehicleName !== '' && $vehicleType !== 'other')
+                                            <p class="text-xs text-slate-500 dark:text-gray-400">{{ ucfirst($vehicleType) }}</p>
+                                        @endif
+                                    @else
+                                        —
+                                    @endif
                                 @else
                                     —
                                 @endif

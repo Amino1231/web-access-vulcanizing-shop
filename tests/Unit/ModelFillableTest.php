@@ -73,11 +73,11 @@ class ModelFillableTest extends TestCase
             Vehicle::class => [
                 'tenant_id',
                 'customer_id',
-                'plate_number',
                 'vehicle_type',
                 'brand',
                 'model',
                 'year_model',
+                'vehicle_spec',
             ],
             RoadSideService::class => [
                 'tenant_id',

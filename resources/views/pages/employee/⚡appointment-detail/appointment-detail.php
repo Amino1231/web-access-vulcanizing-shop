@@ -36,7 +36,7 @@ new #[Layout('layouts.employee')] #[Title('Appointment · Employee')] class exte
         $appointment = Appointment::with([
             'customer:id,name,phone,email',
             'service:id,name,duration_minutes',
-            'vehicle:id,brand,model,year_model,plate_number,vehicle_type',
+            'vehicle:id,brand,model,year_model,vehicle_type',
             'employee:id,name,position',
             'tenant:id,user_id,name,phone,address',  
         ])->findOrFail($this->appointmentId);

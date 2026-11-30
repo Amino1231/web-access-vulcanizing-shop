@@ -40,7 +40,7 @@ new #[Layout('layouts.employee')] #[Title('Roadside Job · Employee')] class ext
 
         $this->job = $job->load([
             'customer:id,name,phone,email',
-            'vehicle:id,brand,model,plate_number,vehicle_type',
+            'vehicle:id,brand,model,vehicle_type',
         ]);
 
         $this->notes = (string) ($job->notes ?? '');
