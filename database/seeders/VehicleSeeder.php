@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Vehicle;
 use Illuminate\Database\Seeder;
@@ -19,8 +20,10 @@ class VehicleSeeder extends Seeder
             ['type' => 'Van',    'brand' => 'Toyota',  'model' => 'HiAce',      'year' => '2018'],
         ];
 
-        $firstActiveTenant = \App\Models\Tenant::where('is_active', true)->first();
-        if (! $firstActiveTenant) return;
+        $firstActiveTenant = Tenant::where('is_active', true)->first();
+        if (! $firstActiveTenant) {
+            return;
+        }
 
         foreach ($customerUsers as $index => $customer) {
             $v = $vehicleTypes[$index % count($vehicleTypes)];
@@ -28,14 +31,13 @@ class VehicleSeeder extends Seeder
             Vehicle::updateOrCreate(
                 [
                     'customer_id' => $customer->id,
-                    'plate_number'=> 'ABC-' . (1000 + $index),
+                    'model' => $v['model'],
                 ],
                 [
-                    'tenant_id'    => $firstActiveTenant->id,
+                    'tenant_id' => $firstActiveTenant->id,
                     'vehicle_type' => $v['type'],
-                    'brand'        => $v['brand'],
-                    'model'        => $v['model'],
-                    'year_model'   => $v['year'],
+                    'brand' => $v['brand'],
+                    'year_model' => $v['year'],
                 ]
             );
         }

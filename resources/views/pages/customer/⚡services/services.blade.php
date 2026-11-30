@@ -185,7 +185,15 @@
 
                         <div class="mt-auto flex items-end justify-between gap-3 pt-4 border-t border-slate-100 dark:border-gray-800">
                             <div>
-                                <p class="text-lg font-bold text-[#FF5E14]">₱{{ number_format($service->price, 2) }}</p>
+                                @if ($service->hasVehicleTypePrices())
+                                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-gray-500">From</p>
+                                @endif
+                                <p class="text-lg font-bold text-[#FF5E14]">₱{{ number_format($service->startingPrice(), 2) }}</p>
+                                @if ($service->hasVehicleTypePrices())
+                                    <p class="text-[10px] text-slate-500 dark:text-gray-400">
+                                        Motorcycle · SUV · Truck
+                                    </p>
+                                @endif
                                 @if ($service->duration_minutes)
                                     <p class="text-[11px] text-slate-500 dark:text-gray-400">
                                         ~{{ $service->duration_minutes }} min

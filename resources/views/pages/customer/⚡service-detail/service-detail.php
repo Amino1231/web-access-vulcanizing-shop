@@ -27,9 +27,9 @@ new #[Layout('layouts.customer')] class extends Component
 
     public string $selectedTime = '';
 
-    // ─── Vehicle fields (all optional, created inline on booking) ───
-    public string $plateNumber = '';
+    // ─── Vehicle fields (created inline on booking) ───
     public string $vehicleType = '';
+    public string $otherVehicleSpec = '';
     public string $brand = '';
     public string $model = '';
     public string $yearModel = '';
@@ -61,7 +61,11 @@ new #[Layout('layouts.customer')] class extends Component
         return Post::query()
             ->where('status', 'published')
             ->whereNull('archived_at')
-            ->with(['service.category:id,name', 'service:id,name', 'tenant:id,name,phone,address'])
+            ->with([
+                'service.category:id,name',
+                'service:id,service_category_id,name,description,duration_minutes,price,price_motorcycle,price_suv,price_truck,is_vehicle_service',
+                'tenant:id,name,phone,address',
+            ])
             ->find($this->postId);
     }
 
@@ -353,8 +357,8 @@ new #[Layout('layouts.customer')] class extends Component
      */
     protected function hasVehicleDetails(): bool
     {
-        return trim($this->plateNumber) !== ''
-            || $this->vehicleType !== ''
+        return $this->vehicleType !== ''
+            || trim($this->otherVehicleSpec) !== ''
             || trim($this->brand) !== ''
             || trim($this->model) !== ''
             || trim($this->yearModel) !== '';
@@ -373,8 +377,11 @@ new #[Layout('layouts.customer')] class extends Component
             $this->validate([
                 'selectedDate' => ['required', 'date', 'after_or_equal:today'],
                 'selectedTime' => ['required', 'string', 'regex:/^\d{2}:\d{2}$/'],
-                'plateNumber' => ['nullable', 'string', 'max:50'],
-                'vehicleType' => ['nullable', 'string', Rule::in(array_keys($this->vehicleTypes))],
+                'vehicleType' => [
+                    $post->service?->is_vehicle_service ? 'required' : 'nullable',
+                    'string',
+                    Rule::in(array_keys($this->vehicleTypes)),
+                ],
                 'brand' => ['nullable', 'string', 'max:100'],
                 'model' => ['nullable', 'string', 'max:100'],
                 'yearModel' => ['nullable', 'string', 'max:20'],
@@ -431,14 +438,15 @@ new #[Layout('layouts.customer')] class extends Component
                 // ─── Create vehicle inline (only if any field filled) ───
                 $vehicleId = null;
                 if ($this->hasVehicleDetails()) {
+                    $vehicleSpec = $this->vehicleType === 'other' ? $this->otherVehicleSpec : null;
                     $vehicle = Vehicle::create([
                         'tenant_id'    => $post->tenant_id,
                         'customer_id'  => Auth::id(),
-                        'plate_number' => trim($this->plateNumber) ?: null,
                         'vehicle_type' => $this->vehicleType ?: null,
                         'brand'        => trim($this->brand) ?: null,
                         'model'        => trim($this->model) ?: null,
                         'year_model'   => trim($this->yearModel) ?: null,
+                        'vehicle_spec' => $vehicleSpec,
                     ]);
                     $vehicleId = $vehicle->id;
                 }

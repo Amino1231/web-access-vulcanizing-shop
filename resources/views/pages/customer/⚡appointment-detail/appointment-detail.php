@@ -26,7 +26,7 @@ new #[Layout('layouts.customer')] class extends Component
             ->with([
                 'tenant:id,name,phone,address',
                 'employee:id,name,position',
-                'vehicle:id,plate_number,brand,model',
+                'vehicle:id,brand,model,vehicle_type',
                 'service:id,name,service_category_id',
                 'service.category:id,name',
             ])

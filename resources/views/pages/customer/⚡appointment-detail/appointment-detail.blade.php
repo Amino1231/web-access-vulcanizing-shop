@@ -78,14 +78,32 @@
                     </div>
                 @endif
                 @if ($a->vehicle)
-                    <div class="flex justify-between gap-4 border-b border-slate-100 dark:border-gray-800 pb-3">
-                        <dt class="text-slate-500 dark:text-gray-400">Vehicle</dt>
-                        <dd class="font-semibold text-slate-900 dark:text-white">
-                            {{ $a->vehicle->plate_number }}
-                            <span class="text-slate-400">·</span>
-                            <span class="font-normal text-slate-500">{{ $a->vehicle->brand }} {{ $a->vehicle->model }}</span>
-                        </dd>
-                    </div>
+                    @php
+                        $vehicleName = trim(($a->vehicle->brand ?? '').' '.($a->vehicle->model ?? ''));
+                        $vehicleType = $a->vehicle->vehicle_type ? strtolower($a->vehicle->vehicle_type) : null;
+                        $vehicleSpec = $a->vehicle->vehicle_spec ?? '';
+                    @endphp
+                    @if ($vehicleName !== '' || $vehicleType)
+                        <div class="flex justify-between gap-4 border-b border-slate-100 dark:border-gray-800 pb-3">
+                            <dt class="text-slate-500 dark:text-gray-400">Vehicle</dt>
+                            <dd class="font-semibold text-slate-900 dark:text-white">
+                                {{ $vehicleName !== '' ? $vehicleName : '' }}
+                                @if ($vehicleType === 'other')
+                                    @if ($vehicleSpec)
+                                        · {{ $vehicleSpec }}
+                                    @else
+                                        -- Please Specify --
+                                    @endif
+                                @elseif ($vehicleType)
+                                    {{ $vehicleType }}
+                                @endif
+                                @if ($vehicleName !== '' && $vehicleType !== 'other')
+                                    <span class="text-slate-400">·</span>
+                                    <span class="font-normal text-slate-500">{{ ucfirst($vehicleType ?? '') }}</span>
+                                @endif
+                            </dd>
+                        </div>
+                    @endif
                 @endif
                 @if ($a->notes)
                     <div class="border-b border-slate-100 dark:border-gray-800 pb-3">

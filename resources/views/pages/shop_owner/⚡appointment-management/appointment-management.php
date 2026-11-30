@@ -98,7 +98,7 @@ new #[Layout('layouts.shop_owner')] class extends Component
             ->with([
                 'customer:id,name,email,phone',
                 'service:id,name,price,duration_minutes',
-                'vehicle:id,plate_number,brand,model',
+                'vehicle:id,brand,model,vehicle_type',
                 'employee:id,name',
             ])
             ->when($this->search !== '', function ($q) {
@@ -110,9 +110,9 @@ new #[Layout('layouts.shop_owner')] class extends Component
                             ->orWhere('email', 'like', $term)
                             ->orWhere('phone', 'like', $term))
                         ->orWhereHas('vehicle', fn ($v) => $v
-                            ->where('plate_number', 'like', $term)
-                            ->orWhere('brand', 'like', $term)
-                            ->orWhere('model', 'like', $term));
+                            ->where('brand', 'like', $term)
+                            ->orWhere('model', 'like', $term)
+                            ->orWhere('vehicle_type', 'like', $term));
                 });
             })
             ->when($this->statusFilter === 'today', fn ($q) =>

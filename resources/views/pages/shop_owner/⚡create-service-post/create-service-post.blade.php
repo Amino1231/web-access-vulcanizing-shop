@@ -68,18 +68,55 @@
                         @error('duration_minutes') <span class="mt-2 block text-xs font-medium text-red-600 dark:text-red-400">{{ $message }}</span> @enderror
                     </div>
 
+                    @unless ($is_vehicle_service)
                     <div>
                         <label class="mb-2 block text-sm font-medium text-slate-700 dark:text-gray-300">Price</label>
                         <input wire:model="price" type="number" min="0" step="0.01"
                                class="w-full rounded-xl border border-slate-200 dark:border-gray-700 bg-slate-50 dark:bg-gray-800 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white outline-none transition focus:border-orange-400 focus:bg-white dark:focus:bg-gray-800 focus:ring-2 focus:ring-orange-100 dark:focus:ring-orange-500/20" />
                         @error('price') <span class="mt-2 block text-xs font-medium text-red-600 dark:text-red-400">{{ $message }}</span> @enderror
                     </div>
+                    @endunless
                 </div>
+
+                {{-- Vehicle pricing --}}
+                @if ($is_vehicle_service)
+                <div class="rounded-2xl border border-orange-200 dark:border-orange-500/30 bg-orange-50/50 dark:bg-orange-500/5 p-4 sm:p-5">
+                    <div class="mb-4">
+                        <h3 class="text-sm font-semibold text-slate-900 dark:text-white">Vehicle pricing</h3>
+                        <p class="mt-0.5 text-xs text-slate-500 dark:text-gray-400">
+                            Set a different rate for each vehicle size.
+                        </p>
+                    </div>
+
+                    <div class="grid gap-4 sm:grid-cols-3">
+                        <div>
+                            <label class="mb-2 block text-sm font-medium text-slate-700 dark:text-gray-300">Motorcycle</label>
+                            <input wire:model="price_motorcycle" type="number" min="0" step="0.01"
+                                   class="w-full rounded-xl border border-slate-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white outline-none transition focus:border-orange-400 focus:ring-2 focus:ring-orange-100 dark:focus:ring-orange-500/20" />
+                            @error('price_motorcycle') <span class="mt-2 block text-xs font-medium text-red-600 dark:text-red-400">{{ $message }}</span> @enderror
+                        </div>
+
+                        <div>
+                            <label class="mb-2 block text-sm font-medium text-slate-700 dark:text-gray-300">SUV</label>
+                            <input wire:model="price_suv" type="number" min="0" step="0.01"
+                                   class="w-full rounded-xl border border-slate-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white outline-none transition focus:border-orange-400 focus:ring-2 focus:ring-orange-100 dark:focus:ring-orange-500/20" />
+                            @error('price_suv') <span class="mt-2 block text-xs font-medium text-red-600 dark:text-red-400">{{ $message }}</span> @enderror
+                        </div>
+
+                        <div>
+                            <label class="mb-2 block text-sm font-medium text-slate-700 dark:text-gray-300">Truck</label>
+                            <input wire:model="price_truck" type="number" min="0" step="0.01"
+                                   class="w-full rounded-xl border border-slate-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white outline-none transition focus:border-orange-400 focus:ring-2 focus:ring-orange-100 dark:focus:ring-orange-500/20" />
+                            @error('price_truck') <span class="mt-2 block text-xs font-medium text-red-600 dark:text-red-400">{{ $message }}</span> @enderror
+                        </div>
+                    </div>
+                </div>
+                @endif
 
                 {{-- Type + Active --}}
                 <div class="grid gap-4 sm:grid-cols-2">
                     <label class="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 dark:border-gray-700 bg-slate-50 dark:bg-gray-800 px-3.5 py-3 transition hover:bg-slate-100 dark:hover:bg-gray-700">
-                        <input type="checkbox" wire:model="is_vehicle_service" class="h-4 w-4 rounded border-slate-300 dark:border-gray-600 text-[#FF5E14] focus:ring-[#FF5E14]" />
+                        <input type="checkbox" wire:model.live="is_vehicle_service" class="h-4 w-4 rounded border-slate-300 dark:border-gray-600 text-[#FF5E14] focus:ring-[#FF5E14]" />
                         <div>
                             <p class="text-sm font-semibold text-slate-900 dark:text-white">Vehicle service</p>
                             <p class="text-xs text-slate-500 dark:text-gray-400">Requires the customer's vehicle</p>

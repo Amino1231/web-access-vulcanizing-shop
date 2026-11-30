@@ -96,7 +96,8 @@ new #[Layout('layouts.shop_owner')] class extends Component
             ])
             ->select([
                 'id', 'tenant_id', 'service_category_id', 'name', 'description',
-                'duration_minutes', 'price', 'is_vehicle_service', 'is_active', 'created_at',
+                'duration_minutes', 'price', 'price_motorcycle', 'price_suv', 'price_truck',
+                'is_vehicle_service', 'is_active', 'created_at',
             ])
             ->where('tenant_id', $this->tenantId)
             ->when($this->search !== '', function ($q) {

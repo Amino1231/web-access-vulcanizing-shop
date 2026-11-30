@@ -39,7 +39,6 @@ new #[Layout('layouts.customer')] class extends Component
     public string $roadsideProblemType = 'flat_tire';
 
     // Vehicle details (all optional, created inline on submit)
-    public string $roadsidePlateNumber = '';
     public string $roadsideVehicleType = '';
     public string $roadsideBrand = '';
     public string $roadsideModel = '';
@@ -134,7 +133,7 @@ new #[Layout('layouts.customer')] class extends Component
             })
             ->whereNotNull('latitude')
             ->whereNotNull('longitude')
-            ->with(['customer:id,name', 'vehicle:id,plate_number,brand,model'])
+            ->with(['customer:id,name', 'vehicle:id,brand,model,vehicle_type'])
             ->latest()
             ->get()
             ->map(function (RoadSideRequest $r) {
@@ -145,6 +144,14 @@ new #[Layout('layouts.customer')] class extends Component
                     ? $this->haversine($this->userLat, $this->userLng, $lat, $lng)
                     : null;
 
+                $vehicleName = trim(($r->vehicle?->brand ?? '').' '.($r->vehicle?->model ?? ''));
+                $vehicleType = $r->vehicle?->vehicle_type;
+                $vehicleLabel = $vehicleName !== ''
+                    ? $vehicleName
+                    : ($vehicleType && strtolower($vehicleType) === 'other')
+                        ? 'Other — Please Specify'
+                        : ($vehicleType ? ucfirst($vehicleType) : null);
+
                 return [
                     'id'             => $r->id,
                     'request_number' => $r->request_number,
@@ -154,7 +161,7 @@ new #[Layout('layouts.customer')] class extends Component
                     'lat'            => $lat,
                     'lng'            => $lng,
                     'customer'       => $r->customer?->name ?? 'Anonymous',
-                    'vehicle'        => $r->vehicle?->plate_number,
+                    'vehicle'        => $vehicleLabel,
                     'distance'       => $distance,
                     'distance_label' => $distance !== null ? $this->formatDistance($distance) : null,
                     'created_at'     => $r->created_at?->diffForHumans(),
@@ -227,8 +234,7 @@ new #[Layout('layouts.customer')] class extends Component
      */
     protected function hasRoadsideVehicleDetails(): bool
     {
-        return trim($this->roadsidePlateNumber) !== ''
-            || $this->roadsideVehicleType !== ''
+        return $this->roadsideVehicleType !== ''
             || trim($this->roadsideBrand) !== ''
             || trim($this->roadsideModel) !== ''
             || trim($this->roadsideYearModel) !== '';
@@ -253,7 +259,6 @@ new #[Layout('layouts.customer')] class extends Component
 
         $this->resetValidation();
         $this->roadsideProblemType  = 'flat_tire';
-        $this->roadsidePlateNumber  = '';
         $this->roadsideVehicleType  = '';
         $this->roadsideBrand        = '';
         $this->roadsideModel        = '';
@@ -278,7 +283,6 @@ new #[Layout('layouts.customer')] class extends Component
 
         $this->validate([
             'roadsideProblemType' => ['required', 'string', 'in:' . implode(',', array_keys($this->roadsideProblemTypes()))],
-            'roadsidePlateNumber' => ['nullable', 'string', 'max:50'],
             'roadsideVehicleType' => ['nullable', 'string', 'in:' . implode(',', array_keys($this->vehicleTypes()))],
             'roadsideBrand'       => ['nullable', 'string', 'max:100'],
             'roadsideModel'       => ['nullable', 'string', 'max:100'],
@@ -306,7 +310,6 @@ new #[Layout('layouts.customer')] class extends Component
                 $vehicle = Vehicle::create([
                     'tenant_id'    => $nearest['id'],
                     'customer_id'  => Auth::id(),
-                    'plate_number' => trim($this->roadsidePlateNumber) ?: null,
                     'vehicle_type' => $this->roadsideVehicleType ?: null,
                     'brand'        => trim($this->roadsideBrand) ?: null,
                     'model'        => trim($this->roadsideModel) ?: null,
@@ -334,7 +337,6 @@ new #[Layout('layouts.customer')] class extends Component
 
         $this->showRoadsideModal    = false;
         $this->roadsideProblemType  = 'flat_tire';
-        $this->roadsidePlateNumber  = '';
         $this->roadsideVehicleType  = '';
         $this->roadsideBrand        = '';
         $this->roadsideModel        = '';
@@ -1054,16 +1056,6 @@ new #[Layout('layouts.customer')] class extends Component
                             </div>
 
                             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                                <div class="min-w-0">
-                                    <label for="roadsidePlateNumber" class="mb-2 block text-sm font-medium text-slate-700 dark:text-gray-300">
-                                        Plate Number <span class="text-slate-400">(optional)</span>
-                                    </label>
-                                    <input wire:model="roadsidePlateNumber" id="roadsidePlateNumber" type="text"
-                                           placeholder="e.g. ABC 1234"
-                                           class="block w-full rounded-xl border border-slate-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white outline-none focus:border-red-400 focus:ring-2 focus:ring-red-100 dark:focus:ring-red-500/20" />
-                                    @error('roadsidePlateNumber') <p class="mt-1.5 text-xs text-red-600">{{ $message }}</p> @enderror
-                                </div>
-
                                 <div class="min-w-0">
                                     <label for="roadsideVehicleType" class="mb-2 block text-sm font-medium text-slate-700 dark:text-gray-300">
                                         Vehicle Type <span class="text-slate-400">(optional)</span>

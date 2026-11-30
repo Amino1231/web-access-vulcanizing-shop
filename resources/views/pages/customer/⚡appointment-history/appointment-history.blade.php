@@ -67,9 +67,25 @@
                                 @endif
 
                                 @if ($appointment->vehicle)
-                                    <p class="text-xs text-slate-500 dark:text-gray-400">
-                                        Vehicle: {{ $appointment->vehicle->plate_number }}
-                                    </p>
+                                    @php
+                                        $vehicleName = trim(($appointment->vehicle->brand ?? '').' '.($appointment->vehicle->model ?? ''));
+                                        $vehicleType = $appointment->vehicle->vehicle_type ? strtolower($appointment->vehicle->vehicle_type) : null;
+                                        $vehicleSpec = $appointment->vehicle->vehicle_spec ?? '';
+                                    @endphp
+                                    @if ($vehicleName !== '' || $vehicleType)
+                                        <p class="text-xs text-slate-500 dark:text-gray-400">
+                                            Vehicle: {{ $vehicleName !== '' ? $vehicleName : '' }}
+                                            @if ($vehicleType === 'other')
+                                                @if ($vehicleSpec)
+                                                    · {{ $vehicleSpec }}
+                                                @else
+                                                    · Other — Please Specify
+                                                @endif
+                                            @elseif ($vehicleType)
+                                                · {{ $vehicleType }}
+                                            @endif
+                                        </p>
+                                    @endif
                                 @endif
                             </div>
 
