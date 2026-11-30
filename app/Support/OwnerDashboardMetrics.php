@@ -159,9 +159,9 @@ class OwnerDashboardMetrics
             ->with(['customer:id,name', 'sale:id,invoice_number'])
             ->select([
                 'id', 'tenant_id', 'customer_id', 'order_number',
-                'status', 'total', 'sale_id', 'created_at',
+                'status', 'total', 'sale_id', 'created_at', 'updated_at', // ✅ Added updated_at
             ])
-            ->latest()
+            ->orderByDesc('updated_at') // ✅ Sort by the latest action/event
             ->limit($limit)
             ->get();
     }

@@ -26,6 +26,7 @@ return new class extends Migration
             $table->timestamp('requested_at');
             $table->timestamp('accepted_at')->nullable();
             $table->timestamp('completed_at')->nullable();
+            $table->string('vehicle_spec')->nullable();
             $table->timestamps();
         });
     }

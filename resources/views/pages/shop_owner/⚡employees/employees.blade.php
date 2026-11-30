@@ -146,7 +146,24 @@
                         </td>
 
                         <td class="px-4 py-3 text-sm text-slate-700 dark:text-gray-300">
-                            {{ number_format((float) $emp->commission_rate, 2) }}%
+                            <div class="min-w-[150px]">
+                                <p class="font-semibold text-slate-900 dark:text-white">
+                                    {{ number_format((float) $emp->commission_rate, 2) }}%
+                                    <span class="font-normal text-xs text-slate-400">per service</span>
+                                </p>
+                                @php $unpaid = $this->unpaidCommission($emp); @endphp
+                                <p class="mt-1 text-xs {{ $unpaid > 0 ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-slate-500 dark:text-gray-400' }}">
+                                    ₱{{ number_format($unpaid, 2) }} unpaid
+                                </p>
+                                @if ($unpaid > 0)
+                                <button wire:click="markAsPaid({{ $emp->id }})" type="button"
+                                    wire:confirm="Mark ₱{{ number_format($unpaid, 2) }} commission as paid for {{ $emp->name }}? Total will reset to zero."
+                                    class="mt-1.5 inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 transition hover:bg-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-400 dark:hover:bg-emerald-500/20">
+                                    <svg class="h-3 w-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                    Mark as Paid
+                                </button>
+                                @endif
+                            </div>
                         </td>
 
                         <td class="px-4 py-3">

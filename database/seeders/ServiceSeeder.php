@@ -30,20 +30,42 @@ class ServiceSeeder extends Seeder
                     ->where('slug', Str::slug($item['category']))
                     ->first();
 
-                if (! $cat) continue;
+                if (! $cat) {
+                    continue;
+                }
+
+                // Accurate per-vehicle-type pricing for vehicle services, mirroring a real vulcanizing shop.
+                $base = round((float) $item['price'], 2);
+                $vehicleTypePrices = null;
+                if ($item['vehicle'] && $base > 0) {
+                    $vehicleTypePrices = [];
+                    foreach (Service::VEHICLE_PRICE_TIERS as $vehicleKey => $vehicleLabel) {
+                        // Motorcycle/e-bike cheaper; truck/bus/pickup dearer; everything else base.
+                        $multiplier = match ($vehicleKey) {
+                            'motorcycle', 'ebike', 'bicycle' => 0.80,
+                            'pickup', 'truck', 'bus' => 1.30,
+                            default => 1.00,
+                        };
+                        $vehicleTypePrices[$vehicleKey] = round($base * $multiplier, 2);
+                    }
+                }
 
                 Service::updateOrCreate(
                     [
                         'tenant_id' => $tenant->id,
-                        'name'      => $item['name'],
+                        'name' => $item['name'],
                     ],
                     [
                         'service_category_id' => $cat->id,
-                        'description'         => "Professional {$item['name']} service performed by certified technicians.",
-                        'duration_minutes'    => $item['duration'],
-                        'price'               => $item['price'],
-                        'is_vehicle_service'  => $item['vehicle'],
-                        'is_active'           => true,
+                        'description' => "Professional {$item['name']} service performed by certified technicians.",
+                        'duration_minutes' => $item['duration'],
+                        'price' => $base,
+                        'price_motorcycle' => $vehicleTypePrices['motorcycle'] ?? null,
+                        'price_suv' => $vehicleTypePrices['suv'] ?? null,
+                        'price_truck' => $vehicleTypePrices['truck'] ?? null,
+                        'vehicle_type_prices' => $vehicleTypePrices,
+                        'is_vehicle_service' => $item['vehicle'],
+                        'is_active' => true,
                     ]
                 );
             }

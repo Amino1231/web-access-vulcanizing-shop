@@ -160,7 +160,7 @@
                             Open in Google Maps
                         </a>
                         <div wire:ignore class="mt-2 overflow-hidden rounded-lg border border-slate-200 dark:border-gray-700">
-                            <div id="roadside-map-{{ $req->id }}" class="h-40 w-full" data-lat="{{ $req->latitude }}" data-lng="{{ $req->longitude }}" data-address="{{ e($req->address ?: 'Customer location') }}"></div>
+                            <div id="roadside-map-{{ $req->id }}" class="h-40 w-full" data-lat="{{ $req->latitude }}" data-lng="{{ $req->longitude }}" data-address="{{ e($req->address ?: 'Customer location') }}" data-shop-lat="{{ Auth::user()->currentTenant()->latitude ?? '' }}" data-shop-lng="{{ Auth::user()->currentTenant()->longitude ?? '' }}" data-shop-name="{{ e(Auth::user()->currentTenant()->name ?? 'Shop') }}"></div>
                         </div>
                     @endif
                 </div>
@@ -170,16 +170,18 @@
                 @php
                     $vehicleName = trim(($req->vehicle->brand ?? '') . ' ' . ($req->vehicle->model ?? ''));
                     $vehicleType = $req->vehicle->vehicle_type ? strtolower($req->vehicle->vehicle_type) : null;
-                    $vehicleSpec = $req->vehicle->vehicle_spec ?? '';
+                    
+                    // ✅ Check the request's vehicle_spec first, then fall back to the vehicle's
+                    $vehicleSpec = $req->vehicle_spec ?? $req->vehicle->vehicle_spec ?? '';
                 @endphp
                 <div class="mb-3 text-xs text-slate-600 dark:text-gray-400">
                     <span class="font-semibold text-slate-800 dark:text-gray-200">
                         {{ $vehicleName !== '' ? $vehicleName : '' }}
                         @if ($vehicleType === 'other')
                             @if ($vehicleSpec)
-                                {{ 'Specify: ' . $vehicleSpec }}
+                                {{ 'Other (' . $vehicleSpec . ')' }}
                             @else
-                                {{ '-- Please Specify --' }}
+                                {{ 'Other (What Vehicle Type)' }}
                             @endif
                         @elseif ($vehicleType)
                             {{ ucfirst($vehicleType) }}
@@ -358,6 +360,8 @@
     @endif
 
     <script>
+        // GPS-based route button removed. Route now starts from shop address (see below).
+
         function initOwnerRoadsideMaps() {
             if (typeof L === 'undefined') return;
             document.querySelectorAll('[id^="roadside-map-"]').forEach((el) => {
@@ -367,6 +371,9 @@
                 const lng = parseFloat(el.dataset.lng);
                 if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
                 el.dataset.ready = '1';
+                const shopLat = parseFloat(el.dataset.shopLat);
+                const shopLng = parseFloat(el.dataset.shopLng);
+                const shopName = el.dataset.shopName || 'Shop';
                 const map = L.map(el, { scrollWheelZoom: false, zoomControl: false }).setView([lat, lng], 15);
                 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                     maxZoom: 19,
@@ -379,7 +386,52 @@
                     iconAnchor: [7, 7],
                 });
                 L.marker([lat, lng], { icon }).addTo(map).bindPopup(el.dataset.address || 'Customer location');
-                setTimeout(() => map.invalidateSize(), 150);
+                // Route from shop address to customer (not owner's current GPS)
+                if (Number.isFinite(shopLat) && Number.isFinite(shopLng)) {
+                    const shopIcon = L.divIcon({
+                        className: '',
+                        html: '<div style="width:14px;height:14px;background:#16a34a;border:2px solid #fff;border-radius:9999px;box-shadow:0 2px 6px rgba(0,0,0,.35)"></div>',
+                        iconSize: [14, 14],
+                        iconAnchor: [7, 7],
+                    });
+                    L.marker([shopLat, shopLng], { icon: shopIcon }).addTo(map).bindPopup(shopName);
+
+                    const routeBtn = L.control({ position: 'topright' });
+                    routeBtn.onAdd = function () {
+                        const div = L.DomUtil.create('div', 'leaflet-bar leaflet-control');
+                        div.innerHTML = '<a href="#" title="Show route" style="background:#eff6ff;color:#3b82f6;font-weight:700;font-size:11px;width:auto;padding:0 8px;line-height:26px;border-radius:8px;display:block;white-space:nowrap;">📍 Route</a>';
+                        L.DomEvent.disableClickPropagation(div);
+                        div.querySelector('a').onclick = function (e) {
+                            e.preventDefault();
+                            if (!map._routeLayer) map._routeLayer = L.layerGroup().addTo(map);
+                            map._routeLayer.clearLayers();
+                            L.polyline([[shopLat, shopLng], [lat, lng]], { color: '#3b82f6', weight: 4, opacity: 0.6, dashArray: '8,8' }).addTo(map._routeLayer);
+                            fetch('https://router.project-osrm.org/route/v1/driving/' + shopLng + ',' + shopLat + ';' + lng + ',' + lat + '?overview=full&geometries=geojson&steps=false')
+                                .then(function (r) { return r.json(); })
+                                .then(function (data) {
+                                    if (data.routes && data.routes.length > 0) {
+                                        map._routeLayer.clearLayers();
+                                        const coords = data.routes[0].geometry.coordinates.map(function (c) { return [c[1], c[0]]; });
+                                        L.polyline(coords, { color: '#3b82f6', weight: 5, opacity: 0.85 }).addTo(map._routeLayer);
+                                        const bounds = L.latLngBounds(coords);
+                                        map.fitBounds(bounds, { padding: [30, 30] });
+                                        const dist = data.routes[0].distance < 1000 ? Math.round(data.routes[0].distance) + ' m' : (data.routes[0].distance/1000).toFixed(1) + ' km';
+                                        const dur = Math.round(data.routes[0].duration / 60) + ' min';
+                                        L.popup().setLatLng(coords[Math.floor(coords.length/2)] || [(shopLat+lat)/2,(shopLng+lng)/2]).setContent('<div style="text-align:center"><b style="color:#3b82f6">📍 ' + dist + '</b><div style="font-size:11px;color:#64748b">~' + dur + '</div></div>').addTo(map);
+                                    } else {
+                                        map.fitBounds(L.latLngBounds([[shopLat,shopLng],[lat,lng]]), { padding: [30,30] });
+                                    }
+                                })
+                                .catch(function () {
+                                    map.fitBounds(L.latLngBounds([[shopLat,shopLng],[lat,lng]]), { padding: [30,30] });
+                                });
+                        };
+                        return div;
+                    };
+                    routeBtn.addTo(map);
+                }
+
+setTimeout(() => map.invalidateSize(), 150);
             });
         }
         document.addEventListener('DOMContentLoaded', initOwnerRoadsideMaps);

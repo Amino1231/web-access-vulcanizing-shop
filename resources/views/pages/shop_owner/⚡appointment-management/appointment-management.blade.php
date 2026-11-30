@@ -116,9 +116,9 @@
                                     <p class="font-medium">{{ $vehicleName !== '' ? $vehicleName : '' }}</p>
                                     @if ($vehicleType === 'other')
                                         @if ($vehicleSpec)
-                                            <p class="text-xs text-slate-500 dark:text-gray-400">Specify: {{ $vehicleSpec }}</p>
+                                            <p class="text-xs text-slate-500 dark:text-gray-400">Other ({{ $vehicleSpec }})</p>
                                         @else
-                                            <p class="text-xs text-slate-500 dark:text-gray-400">Other — Please Specify</p>
+                                            <p class="text-xs text-slate-500 dark:text-gray-400">Other (What Vehicle Type)</p>
                                         @endif
                                     @elseif ($vehicleType)
                                         <p class="font-medium">{{ $vehicleType }}</p>

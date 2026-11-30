@@ -2,7 +2,7 @@
     <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
             <p class="mb-2 text-[11px] font-bold uppercase tracking-[0.2em] text-slate-500 dark:text-gray-400">Owner portal</p>
-            <h1 class="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">Edit service</h1>
+            <h1 class="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">Edit Service</h1>
             <p class="mt-1 text-sm text-slate-500 dark:text-gray-400">Update details, pricing, and publish status.</p>
         </div>
 
@@ -83,28 +83,17 @@
                         </p>
                     </div>
 
-                    <div class="grid gap-4 sm:grid-cols-3">
+                    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        @foreach ($this->vehicleTypes as $vehicleKey => $vehicleLabel)
                         <div>
-                            <label class="mb-2 block text-sm font-medium text-slate-700 dark:text-gray-300">Motorcycle</label>
-                            <input wire:model="price_motorcycle" type="number" min="0" step="0.01"
+                            <label class="mb-2 block text-sm font-medium text-slate-700 dark:text-gray-300">{{ $vehicleLabel }}</label>
+                            <input wire:model="vehicle_type_prices.{{ $vehicleKey }}" type="number" min="0" step="0.01"
                                    class="w-full rounded-xl border border-slate-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white outline-none transition focus:border-orange-400 focus:ring-2 focus:ring-orange-100 dark:focus:ring-orange-500/20" />
-                            @error('price_motorcycle') <span class="mt-2 block text-xs font-medium text-red-600 dark:text-red-400">{{ $message }}</span> @enderror
+                            @error('vehicle_type_prices.'.$vehicleKey) <span class="mt-2 block text-xs font-medium text-red-600 dark:text-red-400">{{ $message }}</span> @enderror
                         </div>
-
-                        <div>
-                            <label class="mb-2 block text-sm font-medium text-slate-700 dark:text-gray-300">SUV</label>
-                            <input wire:model="price_suv" type="number" min="0" step="0.01"
-                                   class="w-full rounded-xl border border-slate-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white outline-none transition focus:border-orange-400 focus:ring-2 focus:ring-orange-100 dark:focus:ring-orange-500/20" />
-                            @error('price_suv') <span class="mt-2 block text-xs font-medium text-red-600 dark:text-red-400">{{ $message }}</span> @enderror
-                        </div>
-
-                        <div>
-                            <label class="mb-2 block text-sm font-medium text-slate-700 dark:text-gray-300">Truck</label>
-                            <input wire:model="price_truck" type="number" min="0" step="0.01"
-                                   class="w-full rounded-xl border border-slate-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white outline-none transition focus:border-orange-400 focus:ring-2 focus:ring-orange-100 dark:focus:ring-orange-500/20" />
-                            @error('price_truck') <span class="mt-2 block text-xs font-medium text-red-600 dark:text-red-400">{{ $message }}</span> @enderror
-                        </div>
+                        @endforeach
                     </div>
+                    <p class="mt-2 text-xs text-slate-500 dark:text-gray-400">Leave a type blank to fall back to the base/SUV rate. SUV rate is required.</p>
                 </div>
                 @endif
 

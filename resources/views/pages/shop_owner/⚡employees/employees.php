@@ -1,8 +1,10 @@
 <?php
 
+use App\Models\CommissionPayout;
 use App\Models\Employee;
 use App\Models\Schedule;
 use App\Models\User;
+use App\Services\EmployeeCommissionService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -83,6 +85,73 @@ new #[Layout('layouts.shop_owner')] class extends Component
     protected function tenantId(): ?int
     {
         return Auth::user()?->currentTenant()?->id;
+    }
+
+    /** Unpaid commission balance for an employee. */
+    public function unpaidCommission(Employee $employee): float
+    {
+        return app(EmployeeCommissionService::class)->unpaidTotal($employee);
+    }
+
+    /** Per-service commission rate. */
+    public function perServiceRate(Employee $employee): float
+    {
+        return (float) ($employee->commission_rate ?? 0);
+    }
+
+    /** Total unpaid commission across all employees. */
+    #[Computed]
+    public function totalUnpaidCommission(): float
+    {
+        $tenantId = $this->tenantId();
+        if (! $tenantId) {
+            return 0.0;
+        }
+
+        $commissions = app(EmployeeCommissionService::class);
+        $total = 0.0;
+
+        Employee::where('tenant_id', $tenantId)->get()->each(function (Employee $employee) use (&$total, $commissions) {
+            $total += $commissions->unpaidTotal($employee);
+        });
+
+        return round($total, 2);
+    }
+
+    /** Mark an employee's unpaid commission as paid; resets total to zero. */
+    public function markAsPaid(int $employeeId): void
+    {
+        $tenantId = $this->tenantId();
+        if (! $tenantId) {
+            $this->addError('general', 'No active shop.');
+
+            return;
+        }
+
+        $employee = Employee::where('tenant_id', $tenantId)->find($employeeId);
+        if (! $employee) {
+            return;
+        }
+
+        $commissions = app(EmployeeCommissionService::class);
+        $unpaid = $commissions->unpaidTotal($employee);
+
+        if ($unpaid <= 0) {
+            $this->dispatch('notify', type: 'success', message: 'No unpaid commission to mark as paid.');
+
+            return;
+        }
+
+        CommissionPayout::create([
+            'tenant_id'  => $tenantId,
+            'employee_id' => $employee->id,
+            'amount'     => $unpaid,
+            'note'       => 'Marked as paid',
+            'paid_at'    => now(),
+            'created_by' => Auth::id(),
+        ]);
+
+        $this->dispatch('notify', type: 'success', message: 'Commission marked as paid. Total reset to zero.');
     }
 
     // ─────────────────────────────────────────

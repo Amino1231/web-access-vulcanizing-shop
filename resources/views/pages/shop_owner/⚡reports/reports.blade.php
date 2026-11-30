@@ -4,7 +4,7 @@
     <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
             <p class="text-[11px] font-bold uppercase tracking-[0.2em] text-slate-500 dark:text-gray-400">Analytics</p>
-            <h1 class="mt-1 text-3xl font-bold tracking-tight text-slate-900 dark:text-white">Sales reports</h1>
+            <h1 class="mt-1 text-3xl font-bold tracking-tight text-slate-900 dark:text-white">Sales Reports</h1>
             <p class="mt-1 text-sm text-slate-500 dark:text-gray-400">
                 Revenue, top products, and customer insights for the selected period.
             </p>

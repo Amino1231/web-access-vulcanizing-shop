@@ -95,15 +95,7 @@
                                     View
                                 </a>
 
-                                @if ($canCancel)
-                                    <button wire:click="cancelAppointment({{ $appointment->id }})"
-                                            wire:confirm="Cancel this appointment?"
-                                            wire:loading.attr="disabled"
-                                            wire:target="cancelAppointment({{ $appointment->id }})"
-                                            class="rounded-xl border border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-500/10 px-3.5 py-2 text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-100 disabled:opacity-60">
-                                        Cancel
-                                    </button>
-                                @endif
+                                {{-- Cancellation disabled — partial payment (50% deposit) required at booking. --}}
                             </div>
                         </div>
                     </article>

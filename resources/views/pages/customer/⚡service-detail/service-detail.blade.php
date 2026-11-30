@@ -193,8 +193,8 @@
                         </select>
                         @if ($vehicleType === 'other')
                             <div class="mt-2">
-                                <label class="block text-xs text-slate-500 dark:text-gray-400">Please Specify</label>
-                                <input type="text" wire:model.live="otherVehicleSpec" placeholder="e.g. Custom built motorcycle" class="mt-1 block w-full rounded-xl border border-slate-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-100 dark:focus:ring-orange-500/20" />
+                                <label class="block text-xs text-slate-500 dark:text-gray-400">Other (What Vehicle Type)</label>
+                                <input type="text" wire:model.live="otherVehicleSpec" placeholder="e.g. Custom built motorcycle" class="mt-1 block w-full rounded-xl border border-slate-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-100 dark:focus:ring-orange-500/20" required />
                             </div>
                         @endif
                         @error('vehicleType') <p class="mt-1.5 text-xs text-red-600">{{ $message }}</p> @enderror
@@ -251,6 +251,31 @@
                     </p>
                 </div>
                 <p class="text-2xl font-bold text-[#FF5E14]">₱{{ number_format($estimatedPrice, 2) }}</p>
+            </div>
+
+            {{-- 50% deposit notice (anti-fraud / no-trip) --}}
+            <div class="rounded-2xl border border-red-200 dark:border-red-500/30 bg-red-50/70 dark:bg-red-500/10 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-wider text-red-700 dark:text-red-300">Required 50% deposit</p>
+                    <p class="mt-0.5 text-[11px] text-slate-600 dark:text-gray-400">
+                        A 50% deposit is required when booking to confirm your slot and prevent no-shows.
+                    </p>
+                </div>
+                <p class="text-xl font-bold text-red-600 dark:text-red-400">₱{{ number_format($estimatedPrice * 0.5, 2) }}</p>
+            </div>
+
+            {{-- Payment method (online only — no cash on pickup) --}}
+            <div>
+                <label class="mb-2 block text-sm font-medium text-slate-700 dark:text-gray-300">
+                    Payment method <span class="text-red-500">*</span>
+                </label>
+                <select wire:model="payment_method"
+                    class="block w-full rounded-xl border border-slate-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-100">
+                    <option value="paymongo_gcash">GCash (pay now)</option>
+                    <option value="paymongo_maya">Maya (pay now)</option>
+                    <option value="paymongo_card">Card (pay now)</option>
+                </select>
+                @error('payment_method') <p class="mt-1.5 text-xs text-red-600">{{ $message }}</p> @enderror
             </div>
 
             <div>

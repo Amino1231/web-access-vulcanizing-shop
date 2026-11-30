@@ -124,6 +124,49 @@
                         <div id="roadside-job-map" class="h-64 w-full" data-lat="{{ $job->latitude }}" data-lng="{{ $job->longitude }}" data-address="{{ e($job->address ?: 'Customer location') }}"></div>
                     </div>
                     <script>
+                        window.addRouteButton = window.addRouteButton || function (map, destLat, destLng) {
+                            if (map._routeLayer) map.removeLayer(map._routeLayer);
+                            map._routeLayer = L.layerGroup().addTo(map);
+
+                            const btn = L.control({ position: 'topright' });
+                            btn.onAdd = function () {
+                                const div = L.DomUtil.create('div', 'leaflet-bar leaflet-control');
+                                div.innerHTML = '<a href="#" title="Show route" style="background:#eff6ff;color:#3b82f6;font-weight:700;font-size:11px;width:auto;padding:0 8px;line-height:26px;border-radius:8px;display:block;white-space:nowrap;">📍 Route</a>';
+                                L.DomEvent.disableClickPropagation(div);
+                                div.querySelector('a').onclick = function (e) {
+                                    e.preventDefault();
+                                    if (! navigator.geolocation) { alert('Geolocation not supported'); return; }
+                                    navigator.geolocation.getCurrentPosition(async (pos) => {
+                                        const uLat = pos.coords.latitude, uLng = pos.coords.longitude;
+                                        map._routeLayer.clearLayers();
+                                        L.polyline([[uLat, uLng], [destLat, destLng]], { color: '#3b82f6', weight: 4, opacity: 0.6, dashArray: '8,8' }).addTo(map._routeLayer);
+                                        try {
+                                            const url = `https://router.project-osrm.org/route/v1/driving/${uLng},${uLat};${destLng},${destLat}?overview=full&geometries=geojson&steps=false`;
+                                            const resp = await fetch(url);
+                                            if (!resp.ok) throw new Error();
+                                            const data = await resp.json();
+                                            if (data.routes && data.routes.length > 0) {
+                                                map._routeLayer.clearLayers();
+                                                const coords = data.routes[0].geometry.coordinates.map(c => [c[1], c[0]]);
+                                                L.polyline(coords, { color: '#3b82f6', weight: 5, opacity: 0.85 }).addTo(map._routeLayer);
+                                                const bounds = L.latLngBounds(coords.concat([[uLat, uLng]]));
+                                                map.fitBounds(bounds, { padding: [30, 30] });
+                                                const dist = data.routes[0].distance < 1000 ? Math.round(data.routes[0].distance) + ' m' : (data.routes[0].distance/1000).toFixed(1) + ' km';
+                                                const dur = Math.round(data.routes[0].duration / 60) + ' min';
+                                                L.popup().setLatLng(coords[Math.floor(coords.length/2)] || [(uLat+destLat)/2, (uLng+destLng)/2]).setContent('<div style="text-align:center"><b style="color:#3b82f6">📍 ' + dist + '</b><div style="font-size:11px;color:#64748b">~' + dur + '</div></div>').addTo(map);
+                                            } else {
+                                                map.fitBounds(L.latLngBounds([[uLat,uLng],[destLat,destLng]]), { padding: [30,30] });
+                                            }
+                                        } catch (err) {
+                                            map.fitBounds(L.latLngBounds([[uLat,uLng],[destLat,destLng]]), { padding: [30,30] });
+                                        }
+                                    }, () => { alert('Could not get your location.'); });
+                                };
+                                return div;
+                            };
+                            btn.addTo(map);
+                        };
+
                         function initRoadsideJobMap() {
                             const el = document.getElementById('roadside-job-map');
                             if (!el || typeof L === 'undefined') return;
@@ -146,6 +189,7 @@
                             });
                             L.marker([lat, lng], { icon }).addTo(map)
                                 .bindPopup(el.dataset.address || 'Customer location').openPopup();
+                            window.addRouteButton(map, lat, lng);
                             setTimeout(() => map.invalidateSize(), 150);
                         }
                         document.addEventListener('DOMContentLoaded', initRoadsideJobMap);
@@ -216,7 +260,11 @@
                                 $vt = strtolower($job->vehicle->vehicle_type);
                             @endphp
                             @if ($vt === 'other')
-                                <span class="text-slate-500 dark:text-gray-400">· Other — Please Specify</span>
+                                @if ($job->vehicle->vehicle_spec)
+                                    <span class="text-slate-500 dark:text-gray-400">· {{ $job->vehicle->vehicle_spec }}</span>
+                                @else
+                                    <span class="text-slate-500 dark:text-gray-400">· Other (What Vehicle Type)</span>
+                                @endif
                             @else
                                 <span class="text-slate-500 dark:text-gray-400">· {{ ucfirst($job->vehicle->vehicle_type) }}</span>
                             @endif

@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Luigel\Paymongo\Facades\Paymongo;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -37,6 +38,8 @@ new #[Layout('layouts.customer')] class extends Component
     public ?int $selectedEmployee = null;
 
     public string $notes = '';
+
+    public string $payment_method = 'paymongo_gcash';
 
     // Review form state
     public int $reviewRating = 5;
@@ -382,11 +385,13 @@ new #[Layout('layouts.customer')] class extends Component
                     'string',
                     Rule::in(array_keys($this->vehicleTypes)),
                 ],
+                'otherVehicleSpec' => ['required_if:vehicleType,other', 'string', 'max:100'],
                 'brand' => ['nullable', 'string', 'max:100'],
                 'model' => ['nullable', 'string', 'max:100'],
                 'yearModel' => ['nullable', 'string', 'max:20'],
                 'selectedEmployee' => ['nullable', 'integer', 'exists:employees,id'],
                 'notes' => ['nullable', 'string', 'max:500'],
+                'payment_method' => ['required', 'string', 'in:paymongo_gcash,paymongo_card,paymongo_maya'],
             ]);
 
             $start = Carbon::parse($this->selectedDate.' '.$this->selectedTime);
@@ -434,7 +439,14 @@ new #[Layout('layouts.customer')] class extends Component
                 }
             }
 
-            $appointment = DB::transaction(function () use ($post, $start, $end, $employeeId) {
+            // ─── Calculate estimated price & 50% deposit (anti-fraud / no-trip) ───
+            $serviceModel = $post->service;
+            $estimatedPrice = $serviceModel?->is_vehicle_service
+                ? ($this->vehicleType !== '' ? $serviceModel->priceForVehicleType($this->vehicleType) : $serviceModel->startingPrice())
+                : (float) ($serviceModel?->price ?? $post->price);
+            $depositAmount = round($estimatedPrice * 0.5, 2);
+
+            $appointment = DB::transaction(function () use ($post, $start, $end, $employeeId, $depositAmount) {
                 // ─── Create vehicle inline (only if any field filled) ───
                 $vehicleId = null;
                 if ($this->hasVehicleDetails()) {
@@ -462,6 +474,10 @@ new #[Layout('layouts.customer')] class extends Component
                     'start_time' => $start,
                     'end_time' => $end,
                     'status' => AppointmentStatus::Scheduled->value,
+                    'deposit_amount' => $depositAmount,
+                    'deposit_paid' => false,
+                    'payment_method' => $this->payment_method,
+                    'payment_status' => 'unpaid',
                     'notes' => trim($this->notes) ?: null,
                 ]);
             });
@@ -471,6 +487,11 @@ new #[Layout('layouts.customer')] class extends Component
             $appointment->tenant?->user?->notify(new AppointmentBooked($appointment));
 
             Log::info('Notification sent');
+
+            // ─── Online payment: redirect to PayMongo for 50% deposit ───
+            if (str_starts_with($this->payment_method, 'paymongo_')) {
+                return $this->redirectToPayMongo($appointment, $depositAmount);
+            }
 
             session()->flash('booking_success', $appointment->appointment_number);
 
@@ -489,6 +510,56 @@ new #[Layout('layouts.customer')] class extends Component
             $this->addError('general', get_class($e).': '.$e->getMessage());
 
             return;
+        }
+    }
+
+    /**
+     * Create a PayMongo checkout session for the 50% deposit and redirect.
+     */
+    protected function redirectToPayMongo(Appointment $appointment, float $depositAmount)
+    {
+        try {
+            $channel = match ($this->payment_method) {
+                'paymongo_gcash' => 'gcash',
+                'paymongo_card' => 'card',
+                'paymongo_maya' => 'maya',
+                default => 'gcash',
+            };
+
+            $session = Paymongo::checkout()->create([
+                'line_items' => [[
+                    'name' => 'Deposit (50%) — ' . $appointment->appointment_number,
+                    'amount' => (int) round($depositAmount * 100),
+                    'currency' => 'PHP',
+                    'quantity' => 1,
+                    'description' => '50% deposit for appointment ' . $appointment->appointment_number,
+                ]],
+                'payment_method_types' => [$channel],
+                'success_url' => route('customer.appointment_payment_success', $appointment->id),
+                'cancel_url' => route('customer.appointment_payment_cancel', $appointment->id),
+                'reference_number' => $appointment->appointment_number,
+            ]);
+
+            $checkoutUrl = $session->getCheckoutUrl();
+            $sessionId = $session->getData()['id'] ?? null;
+
+            $appointment->update([
+                'payment_reference' => $sessionId,
+                'payment_provider' => 'paymongo',
+                'payment_channel' => $channel,
+            ]);
+
+            return redirect()->away($checkoutUrl);
+        } catch (\Throwable $e) {
+            Log::error('PAYMONGO APPOINTMENT FAILED', [
+                'message' => $e->getMessage(),
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+            ]);
+
+            session()->flash('booking_success', $appointment->appointment_number);
+
+            return redirect()->route('customer.appointment_detail', $appointment->id);
         }
     }
 

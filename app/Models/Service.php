@@ -34,6 +34,7 @@ class Service extends Model
         'price_motorcycle',
         'price_suv',
         'price_truck',
+        'vehicle_type_prices',
         'is_vehicle_service',
         'is_active',
     ];
@@ -44,6 +45,7 @@ class Service extends Model
         'price_motorcycle' => 'decimal:2',
         'price_suv' => 'decimal:2',
         'price_truck' => 'decimal:2',
+        'vehicle_type_prices' => 'array',
         'is_vehicle_service' => 'boolean',
         'is_active' => 'boolean',
     ];
@@ -113,10 +115,19 @@ class Service extends Model
             return (float) $this->price;
         }
 
+        $vehicleType = strtolower(trim((string) $vehicleType));
+        $explicit = $this->vehicle_type_prices ?? [];
+
+        // 1. Per-vehicle-type explicit price (all vehicle types supported).
+        if ($vehicleType !== '' && isset($explicit[$vehicleType]) && $explicit[$vehicleType] !== '' && $explicit[$vehicleType] !== null) {
+            return round((float) $explicit[$vehicleType], 2);
+        }
+
+        // 2. Backwards-compatible tier mapping (motorcycle/suv/truck columns).
         $tier = self::vehiclePriceTier($vehicleType);
         $price = $this->{'price_'.$tier};
 
-        return (float) ($price ?? $this->price);
+        return round((float) ($price ?? $this->price), 2);
     }
 
     /** @return array<string, float|string> */
@@ -133,8 +144,16 @@ class Service extends Model
 
     public function hasVehicleTypePrices(): bool
     {
-        return $this->is_vehicle_service
-            && $this->price_motorcycle !== null
+        if (! $this->is_vehicle_service) {
+            return false;
+        }
+
+        $explicit = array_filter((array) ($this->vehicle_type_prices ?? []), fn ($p) => $p !== null && $p !== '');
+        if ($explicit !== []) {
+            return true;
+        }
+
+        return $this->price_motorcycle !== null
             && $this->price_suv !== null
             && $this->price_truck !== null;
     }
@@ -145,12 +164,14 @@ class Service extends Model
             return (float) $this->price;
         }
 
-        $prices = array_filter([
-            $this->price_motorcycle,
-            $this->price_suv,
-            $this->price_truck,
-        ], fn ($price) => $price !== null);
+        $prices = [];
 
-        return $prices !== [] ? (float) min($prices) : (float) $this->price;
+        foreach (array_keys(self::VEHICLE_PRICE_TIERS) as $tier) {
+            $prices[] = $this->priceForVehicleType($tier);
+        }
+
+        $prices = array_filter($prices, fn ($price) => $price !== null);
+
+        return $prices !== [] ? round((float) min($prices), 2) : round((float) $this->price, 2);
     }
 }

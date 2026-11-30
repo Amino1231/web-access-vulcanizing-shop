@@ -97,7 +97,13 @@
                             <dt class="text-xs text-slate-500 dark:text-gray-400">Vehicle</dt>
                             <dd class="mt-0.5 text-sm font-semibold text-slate-900 dark:text-white">
                                 {{ trim($appt->vehicle->brand . ' ' . $appt->vehicle->model) ?: '—' }}
-                                @if ($appt->vehicle->vehicle_type)
+                                @if ($appt->vehicle->vehicle_type === 'other')
+                                    @if ($appt->vehicle->vehicle_spec)
+                                        <span class="font-normal text-slate-500 dark:text-gray-400">· {{ $appt->vehicle->vehicle_spec }}</span>
+                                    @else
+                                        <span class="font-normal text-slate-500 dark:text-gray-400">Other (What Vehicle Type)</span>
+                                    @endif
+                                @elseif ($appt->vehicle->vehicle_type)
                                     <span class="font-normal text-slate-500 dark:text-gray-400">· {{ ucfirst($appt->vehicle->vehicle_type) }}</span>
                                 @endif
                                 @if ($appt->vehicle->year_model)

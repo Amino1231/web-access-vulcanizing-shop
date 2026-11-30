@@ -372,7 +372,6 @@ new #[Layout('layouts.shop_owner')] class extends Component
 
         if (! $tenantId) {
             $this->dispatch('notify', type: 'error', message: 'No tenant account linked.');
-
             return;
         }
 
@@ -380,7 +379,8 @@ new #[Layout('layouts.shop_owner')] class extends Component
 
         try {
             DB::transaction(function () use ($orderId, $tenantId, &$order) {
-                $order = Order::with('items')
+                // 1. Fetch the order
+                $order = Order::with('items', 'customer')
                     ->where('tenant_id', $tenantId)
                     ->whereKey($orderId)
                     ->lockForUpdate()
@@ -390,45 +390,43 @@ new #[Layout('layouts.shop_owner')] class extends Component
                     throw new RuntimeException('invalid_transition');
                 }
 
-                // ─── Resolve the shop's commission rate ───
+                // 2. Resolve Commission Rate
                 $tenant = Tenant::find($order->tenant_id);
                 $rate   = $tenant?->commissionRate() ?? 10.00;
 
-                // ─── Create the sale ───
+                // 3. Create the Sale record
                 $sale = new Sale([
-                    'tenant_id' => $order->tenant_id,
-                    'customer_id' => $order->customer_id,
-                    'served_by' => null,
-                    'invoice_number' => 'INV-'.now()->format('Ymd').'-'.strtoupper(substr(uniqid(), -6)),
-                    'subtotal' => $order->subtotal,
-                    'discount' => $order->discount,
-                    'tax' => $order->tax,
-                    'final_amount' => $order->total,
-                    'payment_method' => $order->payment_method,
-                    'status' => 'paid',
+                    'tenant_id'       => $order->tenant_id,
+                    'customer_id'     => $order->customer_id,
+                    'customer_name'   => $order->customer?->name ?? 'Walk-In', // ✅ Added this
+                    'served_by'       => null,
+                    'invoice_number'  => 'INV-'.now()->format('Ymd').'-'.strtoupper(substr(uniqid(), -6)),
+                    'subtotal'        => $order->subtotal,
+                    'discount'        => $order->discount,
+                    'tax'             => $order->tax,
+                    'final_amount'    => $order->total,
+                    'payment_method'  => $order->payment_method,
+                    'status'          => 'paid',
                 ]);
 
-                // ─── Apply platform commission split ───
+                // Apply commission (platform_commission, shop_net_revenue, etc.)
                 $sale->applyCommission($rate);
                 $sale->save();
 
+                // 4. Create the Sale Items
                 foreach ($order->items as $item) {
                     SaleItem::create([
-                        'sale_id' => $sale->id,
+                        'sale_id'    => $sale->id,
                         'product_id' => $item->product_id,
                         'service_id' => null,
-                        'item_type' => 'product',
-                        'quantity' => $item->quantity,
-                        'price' => $item->unit_price,
-                        'subtotal' => $item->line_total,
+                        'item_type'  => 'product',
+                        'quantity'   => $item->quantity,
+                        'price'      => $item->unit_price,
+                        'subtotal'   => $item->line_total,
                     ]);
                 }
 
-                // ─── Payment status on completion ─────────────────
-                // Cash on pickup stays as-is (already paid at handover
-                // or still unpaid if the shop chooses to track it manually).
-                // Every other method (bank transfer, GCash, card, Maya) is
-                // considered settled once the shop completes the order.
+                // 5. Update the Order status and link the Sale ID
                 $paymentUpdates = [];
                 if ($order->payment_method !== 'cash_on_pickup') {
                     $paymentUpdates = [
@@ -438,17 +436,19 @@ new #[Layout('layouts.shop_owner')] class extends Component
                 }
 
                 $order->update(array_merge([
-                    'status' => OrderStatus::Completed,
+                    'status'       => OrderStatus::Completed,
                     'completed_at' => now(),
                     'processed_by' => Auth::id(),
-                    'sale_id' => $sale->id,
+                    'sale_id'      => $sale->id, // ✅ Links the order to the sale
                 ], $paymentUpdates));
             });
 
+            // 6. Notify Customer
             $order?->customer?->notify(new OrderStatusChanged($order, 'completed'));
 
             unset($this->orders, $this->counts);
-            $this->dispatch('notify', type: 'success', message: 'Order completed. Sale recorded with commission split.');
+            $this->dispatch('notify', type: 'success', message: 'Order completed. Sale recorded successfully.');
+            
         } catch (RuntimeException $e) {
             $this->dispatch('notify', type: 'error', message: 'Order is not ready to complete.');
         } catch (Throwable $e) {
@@ -458,7 +458,8 @@ new #[Layout('layouts.shop_owner')] class extends Component
                 'file' => $e->getFile(),
                 'line' => $e->getLine(),
             ]);
-            $this->dispatch('notify', type: 'error', message: 'Could not complete order.');
+            // ✅ Added $e->getMessage() so you can see the exact error if it fails
+            $this->dispatch('notify', type: 'error', message: 'Could not complete order: ' . $e->getMessage());
         }
     }
 

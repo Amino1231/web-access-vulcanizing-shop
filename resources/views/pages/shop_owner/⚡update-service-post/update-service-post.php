@@ -24,6 +24,7 @@ new #[Layout('layouts.shop_owner')] class extends Component
     public float $price_motorcycle = 0;
     public float $price_suv = 0;
     public float $price_truck = 0;
+    public array $vehicle_type_prices = [];
     public bool $is_vehicle_service = true;
     public bool $is_active = true;
     public string $status = 'published';
@@ -53,6 +54,21 @@ new #[Layout('layouts.shop_owner')] class extends Component
         $this->price_motorcycle   = (float) ($serviceModel->price_motorcycle ?? $serviceModel->price);
         $this->price_suv          = (float) ($serviceModel->price_suv ?? $serviceModel->price);
         $this->price_truck        = (float) ($serviceModel->price_truck ?? $serviceModel->price);
+
+        // Seed per-vehicle-type prices for all vehicle types, accurate to current model values.
+        $explicit = (array) ($serviceModel->vehicle_type_prices ?? []);
+        foreach (array_keys(Service::VEHICLE_PRICE_TIERS) as $vehicleType) {
+            $this->vehicle_type_prices[$vehicleType] = isset($explicit[$vehicleType]) && $explicit[$vehicleType] !== null && $explicit[$vehicleType] !== ''
+                ? (string) round((float) $explicit[$vehicleType], 2)
+                : '';
+        }
+        // Backwards compatibility: populate tiers from dedicated columns if no JSON present.
+        if (! $explicit) {
+            $this->vehicle_type_prices['motorcycle'] = (string) round($this->price_motorcycle, 2);
+            $this->vehicle_type_prices['suv']        = (string) round($this->price_suv, 2);
+            $this->vehicle_type_prices['truck']      = (string) round($this->price_truck, 2);
+        }
+
         $this->is_vehicle_service = (bool) $serviceModel->is_vehicle_service;
         $this->is_active          = (bool) $serviceModel->is_active;
 
@@ -136,9 +152,10 @@ new #[Layout('layouts.shop_owner')] class extends Component
         ];
 
         if ($this->is_vehicle_service) {
-            $rules['price_motorcycle'] = ['required', 'numeric', 'min:0'];
-            $rules['price_suv']        = ['required', 'numeric', 'min:0'];
-            $rules['price_truck']      = ['required', 'numeric', 'min:0'];
+            foreach (array_keys(Service::VEHICLE_PRICE_TIERS) as $vehicleType) {
+                $rules['vehicle_type_prices.'.$vehicleType] = ['nullable', 'numeric', 'min:0'];
+            }
+            $rules['vehicle_type_prices.suv'] = ['required', 'numeric', 'min:0'];
         } else {
             $rules['price'] = ['required', 'numeric', 'min:0'];
         }
@@ -159,15 +176,19 @@ new #[Layout('layouts.shop_owner')] class extends Component
                 $slug = $original . '-' . $i++;
             }
 
+            $vehicleTypePrices = $this->cleanVehicleTypePrices();
+            $suvPrice = $vehicleTypePrices['suv'] ?? $this->price_suv;
+
             $service->update([
                 'service_category_id' => $this->category_id,
                 'name'                => $this->name,
                 'description'         => $this->description,
                 'duration_minutes'    => $this->duration_minutes,
-                'price'               => $this->is_vehicle_service ? $this->price_suv : $this->price,
-                'price_motorcycle'    => $this->is_vehicle_service ? $this->price_motorcycle : null,
-                'price_suv'           => $this->is_vehicle_service ? $this->price_suv : null,
-                'price_truck'         => $this->is_vehicle_service ? $this->price_truck : null,
+                'price'               => $this->is_vehicle_service ? round((float) $suvPrice, 2) : round((float) $this->price, 2),
+                'price_motorcycle'    => $this->is_vehicle_service ? ($vehicleTypePrices['motorcycle'] ?? $this->price_motorcycle) : null,
+                'price_suv'           => $this->is_vehicle_service ? $suvPrice : null,
+                'price_truck'         => $this->is_vehicle_service ? ($vehicleTypePrices['truck'] ?? $this->price_truck) : null,
+                'vehicle_type_prices' => $this->is_vehicle_service && $vehicleTypePrices !== [] ? $vehicleTypePrices : null,
                 'is_vehicle_service'  => $this->is_vehicle_service,
                 'is_active'           => $this->is_active,
             ]);
@@ -197,5 +218,30 @@ new #[Layout('layouts.shop_owner')] class extends Component
 
         session()->flash('success', 'Service updated successfully.');
         $this->redirectRoute('owner.services', navigate: true);
+    }
+
+    /** Clean numeric per-vehicle-type prices (2dp); drop blanks. */
+    protected function cleanVehicleTypePrices(): array
+    {
+        $clean = [];
+
+        foreach (array_keys(Service::VEHICLE_PRICE_TIERS) as $vehicleType) {
+            $value = $this->vehicle_type_prices[$vehicleType] ?? null;
+            if ($value === '' || $value === null) {
+                continue;
+            }
+            if (is_numeric($value)) {
+                $clean[$vehicleType] = round((float) $value, 2);
+            }
+        }
+
+        return $clean;
+    }
+
+    /** @return array<string, string> */
+    #[Computed]
+    public function vehicleTypes(): array
+    {
+        return Service::VEHICLE_PRICE_TIERS;
     }
 };

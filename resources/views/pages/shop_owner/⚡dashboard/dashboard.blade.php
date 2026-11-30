@@ -148,10 +148,10 @@
                 <div class="mb-3 flex items-baseline justify-between">
                     <div>
                         <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500 dark:text-gray-400">
-                            This month
+                            This Month
                         </p>
                         <h2 class="mt-0.5 text-base font-semibold text-slate-900 dark:text-white">
-                            Revenue flow
+                            Revenue Flow
                         </h2>
                     </div>
                 </div>
@@ -253,7 +253,7 @@
                         Snapshot
                     </p>
                     <h2 class="mt-0.5 text-base font-semibold text-slate-900 dark:text-white">
-                        Order status
+                        Order Status
                     </h2>
                 </div>
 
@@ -312,6 +312,9 @@
                                     <p class="mt-0.5 truncate text-sm font-semibold text-slate-900 dark:text-white">
                                         {{ $order->customer?->name ?? '—' }}
                                     </p>
+                                    <p class="mt-0.5 text-[10px] text-slate-500 dark:text-gray-400">
+                                        {{ $order->updated_at->diffForHumans() }}
+                                    </p>
                                 </div>
                                 <span class="shrink-0 text-sm font-bold text-slate-900 dark:text-white">
                                     ₱{{ number_format($order->total, 2) }}
@@ -345,6 +348,7 @@
                                 <tr>
                                     <th class="whitespace-nowrap px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-gray-400">Order</th>
                                     <th class="whitespace-nowrap px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-gray-400">Customer</th>
+                                    <th class="whitespace-nowrap px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-gray-400">Last Activity</th>
                                     <th class="whitespace-nowrap px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-gray-400">Status</th>
                                     <th class="whitespace-nowrap px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-gray-400">Invoice</th>
                                     <th class="whitespace-nowrap px-4 py-3 text-right text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-gray-400">Total</th>
@@ -360,6 +364,9 @@
                                         </td>
                                         <td class="px-4 py-3 text-slate-900 dark:text-white">
                                             {{ $order->customer?->name ?? '—' }}
+                                        </td>
+                                        <td class="whitespace-nowrap px-4 py-3 text-xs text-slate-500 dark:text-gray-400">
+                                            {{ $order->updated_at->diffForHumans() }}
                                         </td>
                                         <td class="px-4 py-3">
                                             <span class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider {{ $badge['bg'] }} {{ $badge['text'] }}">

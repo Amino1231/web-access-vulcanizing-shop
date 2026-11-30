@@ -31,22 +31,7 @@ new #[Layout('layouts.customer')] class extends Component
 
     public function cancelAppointment(int $appointmentId): void
     {
-        $appointment = Appointment::query()
-            ->where('customer_id', Auth::id())
-            ->find($appointmentId);
-
-        if (! $appointment) return;
-
-        if (! in_array($appointment->status, [AppointmentStatus::Scheduled, AppointmentStatus::Confirmed], true)) {
-            $this->dispatch('notify', type: 'error', message: 'This appointment cannot be cancelled.');
-            return;
-        }
-
-        $appointment->update([
-            'status' => AppointmentStatus::Cancelled->value,
-        ]);
-
-        unset($this->appointments);
-        $this->dispatch('notify', type: 'success', message: 'Appointment cancelled.');
+        // Cancellation is disabled — partial payment (50% deposit) is required at booking.
+        $this->dispatch('notify', type: 'error', message: 'Appointments cannot be cancelled. Please contact the shop if you need changes.');
     }
 };

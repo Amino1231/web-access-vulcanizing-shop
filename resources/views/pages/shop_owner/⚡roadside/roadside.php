@@ -87,7 +87,7 @@ new #[Layout('layouts.shop_owner')] class extends Component
             ->where('tenant_id', $tenantId)
             ->with([
                 'customer:id,name,email,phone',
-                'vehicle:id,brand,model,year_model,vehicle_type',
+                'vehicle:id,brand,model,year_model,vehicle_type,vehicle_spec',
                 'assignments' => fn ($q) => $q->with('employee:id,name')->latest(),
             ])
             ->when($this->search !== '', function ($q) {

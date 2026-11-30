@@ -11,7 +11,9 @@ use Illuminate\Support\Facades\DB;
 class SalesReportService
 {
     public readonly Carbon $start;
+
     public readonly Carbon $end;
+
     public readonly string $label;
 
     public function __construct(
@@ -24,18 +26,18 @@ class SalesReportService
 
         [$start, $end, $label] = match ($range) {
             'today' => [$now->copy()->startOfDay(), $now->copy()->endOfDay(), 'Today'],
-            'week'  => [$now->copy()->startOfWeek(), $now->copy()->endOfWeek(), 'This week'],
-            'year'  => [$now->copy()->startOfYear(), $now->copy()->endOfYear(), 'This year'],
+            'week' => [$now->copy()->startOfWeek(), $now->copy()->endOfWeek(), 'This week'],
+            'year' => [$now->copy()->startOfYear(), $now->copy()->endOfYear(), 'This year'],
             'custom' => [
                 $from ? Carbon::parse($from)->startOfDay() : $now->copy()->startOfMonth(),
-                $to   ? Carbon::parse($to)->endOfDay()     : $now->copy()->endOfDay(),
+                $to ? Carbon::parse($to)->endOfDay() : $now->copy()->endOfDay(),
                 'Custom range',
             ],
             default => [$now->copy()->startOfMonth(), $now->copy()->endOfMonth(), 'This month'],
         };
 
         $this->start = $start;
-        $this->end   = $end;
+        $this->end = $end;
         $this->label = $label;
     }
 
@@ -51,10 +53,10 @@ class SalesReportService
     {
         $salesQuery = $this->baseQuery();
 
-        $gross      = (float) (clone $salesQuery)->sum('final_amount');
+        $gross = (float) (clone $salesQuery)->sum('final_amount');
         $commission = (float) (clone $salesQuery)->sum('platform_commission');
-        $net        = (float) (clone $salesQuery)->sum('shop_net_revenue');
-        $salesCount = (int)   (clone $salesQuery)->count();
+        $net = (float) (clone $salesQuery)->sum('shop_net_revenue');
+        $salesCount = (int) (clone $salesQuery)->count();
 
         $itemsSold = (int) SaleItem::query()
             ->whereHas('sale', fn ($q) => $q
@@ -65,12 +67,12 @@ class SalesReportService
             ->sum('quantity');
 
         return [
-            'revenue'    => $gross,
-            'commission' => $commission,
-            'net'        => $net,
-            'sales'      => $salesCount,
-            'avg'        => $salesCount > 0 ? round($gross / $salesCount, 2) : 0.0,
-            'items'      => $itemsSold,
+            'revenue' => round($gross, 2),
+            'commission' => round($commission, 2),
+            'net' => round($net, 2),
+            'sales' => $salesCount,
+            'avg' => $salesCount > 0 ? round($gross / $salesCount, 2) : 0.0,
+            'items' => $itemsSold,
         ];
     }
 
@@ -100,9 +102,9 @@ class SalesReportService
             ->keyBy('id');
 
         return $rows->map(fn ($row) => [
-            'name'    => $products->get($row->product_id)?->name ?? 'Deleted product',
-            'sku'     => $products->get($row->product_id)?->sku,
-            'qty'     => (int) $row->qty,
+            'name' => $products->get($row->product_id)?->name ?? 'Deleted product',
+            'sku' => $products->get($row->product_id)?->sku,
+            'qty' => (int) $row->qty,
             'revenue' => (float) $row->revenue,
         ])->toArray();
     }
@@ -125,10 +127,10 @@ class SalesReportService
             ->with('customer:id,name,email')
             ->get()
             ->map(fn ($row) => [
-                'name'   => $row->customer?->name ?? 'Unknown',
-                'email'  => $row->customer?->email,
+                'name' => $row->customer?->name ?? 'Unknown',
+                'email' => $row->customer?->email,
                 'orders' => (int) $row->orders,
-                'spent'  => (float) $row->spent,
+                'spent' => (float) $row->spent,
             ])
             ->toArray();
     }
@@ -150,11 +152,11 @@ class SalesReportService
             ->with('server:id,name,commission_rate')
             ->get()
             ->map(fn ($row) => [
-                'name'            => $row->server?->name ?? 'Unknown',
+                'name' => $row->server?->name ?? 'Unknown',
                 'commission_rate' => (float) ($row->server?->commission_rate ?? 0),
-                'orders'          => (int) $row->orders,
-                'revenue'         => (float) $row->revenue,
-                'commission'      => (float) ($row->server?->commission_rate ?? 0) / 100 * (float) $row->revenue,
+                'orders' => (int) $row->orders,
+                'revenue' => round((float) $row->revenue, 2),
+                'commission' => round((float) ($row->server?->commission_rate ?? 0) / 100 * (float) $row->revenue, 2),
             ])
             ->toArray();
     }

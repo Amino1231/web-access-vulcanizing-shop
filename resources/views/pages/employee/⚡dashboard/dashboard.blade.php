@@ -120,6 +120,35 @@
             </div>
         </div>
 
+        {{-- Commission --}}
+        <div class="rounded-2xl border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50/50 dark:bg-emerald-500/5 p-5">
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                    <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-600 dark:text-emerald-400">Your commission</p>
+                    <h2 class="mt-1 text-lg font-bold text-slate-900 dark:text-white">Commission earnings</h2>
+                    <p class="mt-0.5 text-xs text-slate-500 dark:text-gray-400">
+                        {{ number_format($this->commissionRate, 2) }}% per service you complete
+                        · Unpaid balance <span class="font-bold text-emerald-600 dark:text-emerald-400">₱{{ number_format($this->commissionUnpaid, 2) }}</span>
+                    </p>
+                </div>
+            </div>
+
+            <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div class="rounded-xl border border-emerald-100 dark:border-emerald-500/20 bg-white dark:bg-gray-900 p-4">
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-gray-400">This day</p>
+                    <p class="mt-1 text-2xl font-bold text-emerald-600 dark:text-emerald-400">₱{{ number_format($this->commissionToday, 2) }}</p>
+                </div>
+                <div class="rounded-xl border border-emerald-100 dark:border-emerald-500/20 bg-white dark:bg-gray-900 p-4">
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-gray-400">This week</p>
+                    <p class="mt-1 text-2xl font-bold text-emerald-600 dark:text-emerald-400">₱{{ number_format($this->commissionWeek, 2) }}</p>
+                </div>
+                <div class="rounded-xl border border-emerald-100 dark:border-emerald-500/20 bg-white dark:bg-gray-900 p-4">
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-gray-400">This month</p>
+                    <p class="mt-1 text-2xl font-bold text-emerald-600 dark:text-emerald-400">₱{{ number_format($this->commissionMonth, 2) }}</p>
+                </div>
+            </div>
+        </div>
+
         {{-- Body --}}
         <div class="grid gap-6 lg:grid-cols-5">
 

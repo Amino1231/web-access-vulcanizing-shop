@@ -39,6 +39,7 @@ class DatabaseSeeder extends Seeder
             RoadSideSeeder::class,
             OrderSeeder::class,
             SaleSeeder::class,
+            SalesReportSeeder::class,
             InventorySeeder::class,
             ReviewSeeder::class,
         ]);

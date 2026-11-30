@@ -110,6 +110,10 @@ new #[Layout('layouts.employee')] #[Title('Appointment · Employee')] class exte
                 ]);
             });
 
+            // ─── Auto-create a Sale when an appointment is completed ───
+            $fresh = $this->appointment->fresh(['service', 'vehicle', 'tenant']);
+            \App\Models\Sale::createFromAppointment($fresh);
+
             $this->notifyOwnerCompleted();
             $this->notifyCustomer('completed');
             unset($this->appointment);

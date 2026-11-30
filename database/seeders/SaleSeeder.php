@@ -24,68 +24,74 @@ class SaleSeeder extends Seeder
             $commissionRate = $tenant->commissionRate();
 
             for ($i = 0; $i < 5; $i++) {
-                $createdAt = now()->subMonths(rand(0, 5))->subDays(rand(1, 20));
-                $customer  = $customers->random();
+                // Spread sales across the last 6 months, but keep some in the current month for accurate "this month" dashboards.
+                $createdAt = $i < 2
+                    ? now()->copy()->subDays(rand(0, 27))->setTime(rand(8, 19), rand(0, 59), rand(0, 59))
+                    : now()->copy()->subMonths(rand(1, 5))->subDays(rand(0, 27))->setTime(rand(8, 19), rand(0, 59), rand(0, 59));
+                $customer = $customers->random();
 
-                $subtotal  = 0;
+                $subtotal = 0;
                 $lineItems = [];
 
                 if ($products->isNotEmpty()) {
-                    $p   = $products->random();
+                    $p = $products->random();
                     $qty = rand(1, 3);
+                    $lineTotal = round((float) $p->selling_price * $qty, 2);
 
                     $lineItems[] = [
                         'product_id' => $p->id,
                         'service_id' => null,
-                        'item_type'  => 'product',
-                        'quantity'   => $qty,
-                        'price'      => $p->selling_price,
-                        'subtotal'   => $p->selling_price * $qty,
+                        'item_type' => 'product',
+                        'quantity' => $qty,
+                        'price' => round((float) $p->selling_price, 2),
+                        'subtotal' => $lineTotal,
                     ];
-                    $subtotal += $p->selling_price * $qty;
+                    $subtotal += $lineTotal;
                 }
 
                 if ($services->isNotEmpty()) {
                     $s = $services->random();
+                    $lineTotal = round((float) $s->price, 2);
 
                     $lineItems[] = [
                         'product_id' => null,
                         'service_id' => $s->id,
-                        'item_type'  => 'service',
-                        'quantity'   => 1,
-                        'price'      => $s->price,
-                        'subtotal'   => $s->price,
+                        'item_type' => 'service',
+                        'quantity' => 1,
+                        'price' => $lineTotal,
+                        'subtotal' => $lineTotal,
                     ];
-                    $subtotal += $s->price;
+                    $subtotal += $lineTotal;
                 }
 
+                $subtotal = round($subtotal, 2);
                 $discount = 0;
-                $tax      = 0;
-                $total    = $subtotal - $discount + $tax;
+                $tax = 0;
+                $total = round($subtotal - $discount + $tax, 2);
 
                 // ─── Commission split ───────────────────
                 $platformCommission = round($total * ($commissionRate / 100), 2);
-                $shopNetRevenue     = round($total - $platformCommission, 2);
+                $shopNetRevenue = round($total - $platformCommission, 2);
 
                 $sale = Sale::updateOrCreate(
-                    ['invoice_number' => 'INV-SEED-' . $tenant->id . '-' . $i],
+                    ['invoice_number' => 'INV-SEED-'.$tenant->id.'-'.$i],
                     [
-                        'tenant_id'      => $tenant->id,
-                        'customer_id'    => $customer->id,
-                        'subtotal'       => $subtotal,
-                        'discount'       => $discount,
-                        'tax'            => $tax,
-                        'final_amount'   => $total,
+                        'tenant_id' => $tenant->id,
+                        'customer_id' => $customer->id,
+                        'subtotal' => $subtotal,
+                        'discount' => $discount,
+                        'tax' => $tax,
+                        'final_amount' => $total,
 
                         // ─── Commission columns ────
-                        'platform_commission'      => $platformCommission,
-                        'shop_net_revenue'         => $shopNetRevenue,
-                        'commission_rate_applied'  => $commissionRate,
+                        'platform_commission' => $platformCommission,
+                        'shop_net_revenue' => $shopNetRevenue,
+                        'commission_rate_applied' => $commissionRate,
 
                         'payment_method' => collect(['cash', 'gcash', 'card'])->random(),
-                        'status'         => 'paid',
-                        'created_at'     => $createdAt,
-                        'updated_at'     => $createdAt,
+                        'status' => 'paid',
+                        'created_at' => $createdAt,
+                        'updated_at' => $createdAt,
                     ]
                 );
 
@@ -94,7 +100,7 @@ class SaleSeeder extends Seeder
 
                 foreach ($lineItems as $li) {
                     SaleItem::create(array_merge($li, [
-                        'sale_id'    => $sale->id,
+                        'sale_id' => $sale->id,
                         'created_at' => $createdAt,
                         'updated_at' => $createdAt,
                     ]));

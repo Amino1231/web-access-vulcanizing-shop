@@ -4,7 +4,7 @@
         <div>
             <p class="mb-2 text-[11px] font-bold uppercase tracking-[0.2em] text-slate-500 dark:text-gray-400">Owner
                 portal</p>
-            <h1 class="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">Edit product</h1>
+            <h1 class="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">Edit Product</h1>
             <p class="mt-1 text-sm text-slate-500 dark:text-gray-400">Update details, images, pricing, and publish
                 status.</p>
         </div>

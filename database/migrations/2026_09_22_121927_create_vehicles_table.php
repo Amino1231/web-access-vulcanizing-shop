@@ -15,8 +15,8 @@ return new class extends Migration
             $table->id();
             $table->foreignId('tenant_id')->constrained('tenants')->cascadeOnDelete();
             $table->foreignId('customer_id')->constrained('users')->cascadeOnDelete();
-            $table->string('plate_number')->nullable();
             $table->string('vehicle_type')->nullable();
+            $table->string('vehicle_spec')->nullable();
             $table->string('brand')->nullable();
             $table->string('model')->nullable();
             $table->string('year_model')->nullable();

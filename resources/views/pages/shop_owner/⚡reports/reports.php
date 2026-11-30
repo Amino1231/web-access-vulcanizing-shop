@@ -122,9 +122,9 @@ new #[Layout('layouts.shop_owner')] class extends Component
             ->sum('quantity');
 
         return [
-            'revenue'      => $gross,
-            'commission' => $commission,
-            'net'        => $net,
+            'revenue'      => round($gross, 2),
+            'commission' => round($commission, 2),
+            'net'        => round($net, 2),
             'sales'      => $salesCount,
             'avg'        => $salesCount > 0 ? round($gross / $salesCount, 2) : 0.0,
             'items'      => $itemsSold,
@@ -244,8 +244,8 @@ new #[Layout('layouts.shop_owner')] class extends Component
                 'name'             => $row->server?->name ?? 'Unknown',
                 'commission_rate'  => (float) ($row->server?->commission_rate ?? 0),
                 'orders'           => (int) $row->orders,
-                'revenue'          => (float) $row->revenue,
-                'commission'       => (float) ($row->server?->commission_rate ?? 0) / 100 * (float) $row->revenue,
+                'revenue'          => round((float) $row->revenue, 2),
+                'commission'       => round((float) ($row->server?->commission_rate ?? 0) / 100 * (float) $row->revenue, 2),
             ])
             ->toArray();
     }

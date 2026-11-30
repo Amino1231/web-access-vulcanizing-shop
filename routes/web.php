@@ -2,6 +2,11 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CustomerReceiptController;
+use App\Http\Controllers\OwnerReportController;
+use App\Http\Controllers\PayMongoWebhookController;
+use App\Models\Appointment;
+use App\Models\Order;
+use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Route;
 
@@ -19,7 +24,6 @@ Route::livewire('/terms-of-service', 'pages::public.terms-of-service')->name('te
 
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
-
 Route::prefix('employee')->middleware(['employee'])->group(function () {
 
     Route::livewire('/dashboard', 'pages::employee.dashboard')->name('employee.dashboard');
@@ -34,7 +38,7 @@ Route::prefix('employee')->middleware(['employee'])->group(function () {
     Route::livewire('/roadside/{job}', 'pages::employee.roadside-job-detail')->name('employee.roadside_job_detail');
 });
 
-Route::prefix(  'customer')->middleware(['customer'])->group(function () {
+Route::prefix('customer')->middleware(['customer'])->group(function () {
     Route::livewire('/dashboard', 'pages::customer.dashboard')->name('customer.dashboard');
 
     Route::livewire('/profile', 'pages::customer.profile')->name('customer.profile');
@@ -44,19 +48,40 @@ Route::prefix(  'customer')->middleware(['customer'])->group(function () {
     Route::livewire('/checkout', 'pages::customer.order-checkout')->name('customer.checkout');
     Route::livewire('/orders', 'pages::customer.order-history')->name('customer.orders');
 
-    Route::get('/checkout/success/{order}', function (\App\Models\Order $order) {
+    Route::get('/checkout/success/{order}', function (Order $order) {
         abort_unless($order->customer_id === auth()->id(), 403);
 
         return redirect()->route('customer.orders')
             ->with('success', "Payment for order #{$order->order_number} received. Your order is being processed.");
     })->name('customer.checkout.success');
 
-    Route::get('/checkout/cancel/{order}', function (\App\Models\Order $order) {
+    Route::get('/checkout/cancel/{order}', function (Order $order) {
         abort_unless($order->customer_id === auth()->id(), 403);
 
         return redirect()->route('customer.orders')
             ->with('warning', "Payment for order #{$order->order_number} was cancelled. You can pay again from the order page.");
     })->name('customer.checkout.cancel');
+
+    // Appointment deposit payment success/cancel
+    Route::get('/appointment/payment/success/{appointment}', function (Appointment $appointment) {
+        abort_unless($appointment->customer_id === auth()->id(), 403);
+
+        $appointment->update([
+            'payment_status' => 'paid',
+            'deposit_paid' => true,
+            'deposit_paid_at' => now(),
+        ]);
+
+        return redirect()->route('customer.appointment_detail', $appointment->id)
+            ->with('booking_success', $appointment->appointment_number);
+    })->name('customer.appointment_payment_success');
+
+    Route::get('/appointment/payment/cancel/{appointment}', function (Appointment $appointment) {
+        abort_unless($appointment->customer_id === auth()->id(), 403);
+
+        return redirect()->route('customer.appointment_detail', $appointment->id)
+            ->with('warning', "Payment for appointment #{$appointment->appointment_number} was cancelled. You can pay again from the appointment page.");
+    })->name('customer.appointment_payment_cancel');
 
     Route::livewire('/orders/{order}/receipt', 'pages::customer.order-receipt')->name('customer.order_receipt');
 
@@ -78,9 +103,9 @@ Route::middleware(['auth', 'owner'])->prefix('owner')->group(function () {
     Route::livewire('/business/setup', 'pages::shop_owner.business-setup')->name('owner.business_setup');
     Route::livewire('/business/status', 'pages::shop_owner.business-status')->name('owner.business_status');
     Route::livewire('/shop/settings', 'pages::shop_owner.shop-settings')->name('owner.shop.settings');
-    
-    Route::livewire('/switch-shop/{tenant}', 'pages::shop_owner.switch-shop')->name('owner.switch_shop');  
-    Route::livewire('/business/create', 'pages::shop_owner.business-create')->name('owner.business_create');  
+
+    Route::livewire('/switch-shop/{tenant}', 'pages::shop_owner.switch-shop')->name('owner.switch_shop');
+    Route::livewire('/business/create', 'pages::shop_owner.business-create')->name('owner.business_create');
 
     Route::livewire('/dashboard', 'pages::shop_owner.dashboard')->name('owner.dashboard');
     Route::livewire('/profile', 'pages::shop_owner.profile')->name('owner.profile');
@@ -106,7 +131,7 @@ Route::middleware(['auth', 'owner'])->prefix('owner')->group(function () {
     Route::livewire('/brands', 'pages::shop_owner.brands')->name('owner.brands');
 
     Route::livewire('/reports', 'pages::shop_owner.reports')->name('owner.reports');
-    Route::get('/reports/pdf', [\App\Http\Controllers\OwnerReportController::class, 'sales'])->name('owner.reports.pdf');
+    Route::get('/reports/pdf', [OwnerReportController::class, 'sales'])->name('owner.reports.pdf');
 
     Route::livewire('/employees', 'pages::shop_owner.employees')->name('owner.employees');
     Route::livewire('/employees/{employee}/schedule', 'pages::shop_owner.employee-schedule')->name('owner.employees.schedule');
@@ -128,8 +153,8 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
     Route::livewire('/shops', 'pages::admin.approved-shop-table')->name('admin.shops.index');
 });
 
-Route::post('/webhooks/paymongo', [\App\Http\Controllers\PayMongoWebhookController::class, 'handle'])
+Route::post('/webhooks/paymongo', [PayMongoWebhookController::class, 'handle'])
     ->name('webhooks.paymongo')
-    ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class]);
+    ->withoutMiddleware([VerifyCsrfToken::class]);
 
 Broadcast::routes();

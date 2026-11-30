@@ -92,7 +92,7 @@
                                     @if ($vehicleSpec)
                                         · {{ $vehicleSpec }}
                                     @else
-                                        -- Please Specify --
+                                        Other (What Vehicle Type)
                                     @endif
                                 @elseif ($vehicleType)
                                     {{ $vehicleType }}
@@ -115,6 +115,19 @@
                     <dt class="text-slate-500 dark:text-gray-400">Booked on</dt>
                     <dd class="text-slate-700 dark:text-gray-300">{{ $a->created_at->format('M d, Y g:i A') }}</dd>
                 </div>
+                @if ((float) $a->deposit_amount > 0)
+                <div class="flex justify-between gap-4 border-t border-slate-100 dark:border-gray-800 pt-3">
+                    <dt class="text-slate-500 dark:text-gray-400">Deposit (50%)</dt>
+                    <dd class="font-semibold text-slate-900 dark:text-white">
+                        ₱{{ number_format((float) $a->deposit_amount, 2) }}
+                        @if ($a->deposit_paid)
+                            <span class="ml-1 text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Paid</span>
+                        @else
+                            <span class="ml-1 text-[10px] font-bold uppercase tracking-wider text-red-600 dark:text-red-400">Unpaid</span>
+                        @endif
+                    </dd>
+                </div>
+                @endif
             </dl>
 
             {{-- ═══════════════════════════════════════════════ --}}
@@ -165,16 +178,7 @@
             @endif
 
             {{-- Actions --}}
-            @if ($a->status->canBeCancelled())
-                <div class="flex justify-end gap-3 border-t border-slate-100 dark:border-gray-800 pt-5">
-                    <button wire:click="cancel"
-                            wire:confirm="Cancel this appointment?"
-                            wire:loading.attr="disabled" wire:target="cancel"
-                            class="rounded-xl border border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-500/10 px-5 py-2.5 text-sm font-semibold text-red-600 dark:text-red-400 hover:bg-red-100 disabled:opacity-60">
-                        Cancel appointment
-                    </button>
-                </div>
-            @endif
+            {{-- Cancellation disabled — partial payment (50% deposit) is required at booking. --}}
         </div>
     </div>
 </div>

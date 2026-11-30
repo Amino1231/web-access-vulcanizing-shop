@@ -40,6 +40,8 @@ new #[Layout('layouts.customer')] class extends Component
 
     // Vehicle details (all optional, created inline on submit)
     public string $roadsideVehicleType = '';
+
+    public string $roadsideOtherVehicleSpec = '';
     public string $roadsideBrand = '';
     public string $roadsideModel = '';
     public string $roadsideYearModel = '';
@@ -133,7 +135,7 @@ new #[Layout('layouts.customer')] class extends Component
             })
             ->whereNotNull('latitude')
             ->whereNotNull('longitude')
-            ->with(['customer:id,name', 'vehicle:id,brand,model,vehicle_type'])
+            ->with(['customer:id,name', 'vehicle:id,brand,model,vehicle_type,vehicle_spec'])
             ->latest()
             ->get()
             ->map(function (RoadSideRequest $r) {
@@ -146,11 +148,12 @@ new #[Layout('layouts.customer')] class extends Component
 
                 $vehicleName = trim(($r->vehicle?->brand ?? '').' '.($r->vehicle?->model ?? ''));
                 $vehicleType = $r->vehicle?->vehicle_type;
+                $vehicleSpec = $r->vehicle?->vehicle_spec;
                 $vehicleLabel = $vehicleName !== ''
                     ? $vehicleName
-                    : ($vehicleType && strtolower($vehicleType) === 'other')
-                        ? 'Other — Please Specify'
-                        : ($vehicleType ? ucfirst($vehicleType) : null);
+                    : (($vehicleType && strtolower($vehicleType) === 'other')
+                        ? ($vehicleSpec ? $vehicleSpec : 'Other (What Vehicle Type)')
+                        : ($vehicleType ? ucfirst($vehicleType) : null));
 
                 return [
                     'id'             => $r->id,
@@ -235,6 +238,7 @@ new #[Layout('layouts.customer')] class extends Component
     protected function hasRoadsideVehicleDetails(): bool
     {
         return $this->roadsideVehicleType !== ''
+            || trim($this->roadsideOtherVehicleSpec) !== ''
             || trim($this->roadsideBrand) !== ''
             || trim($this->roadsideModel) !== ''
             || trim($this->roadsideYearModel) !== '';
@@ -258,14 +262,15 @@ new #[Layout('layouts.customer')] class extends Component
         }
 
         $this->resetValidation();
-        $this->roadsideProblemType  = 'flat_tire';
-        $this->roadsideVehicleType  = '';
-        $this->roadsideBrand        = '';
-        $this->roadsideModel        = '';
-        $this->roadsideYearModel    = '';
-        $this->roadsideDescription  = '';
-        $this->roadsideAddress      = '';
-        $this->showRoadsideModal    = true;
+        $this->roadsideProblemType       = 'flat_tire';
+        $this->roadsideVehicleType       = '';
+        $this->roadsideOtherVehicleSpec  = '';
+        $this->roadsideBrand             = '';
+        $this->roadsideModel             = '';
+        $this->roadsideYearModel         = '';
+        $this->roadsideDescription       = '';
+        $this->roadsideAddress           = '';
+        $this->showRoadsideModal         = true;
     }
 
     public function closeRoadsideModal(): void
@@ -282,13 +287,14 @@ new #[Layout('layouts.customer')] class extends Component
         }
 
         $this->validate([
-            'roadsideProblemType' => ['required', 'string', 'in:' . implode(',', array_keys($this->roadsideProblemTypes()))],
-            'roadsideVehicleType' => ['nullable', 'string', 'in:' . implode(',', array_keys($this->vehicleTypes()))],
-            'roadsideBrand'       => ['nullable', 'string', 'max:100'],
-            'roadsideModel'       => ['nullable', 'string', 'max:100'],
-            'roadsideYearModel'   => ['nullable', 'string', 'max:20'],
-            'roadsideDescription' => ['nullable', 'string', 'max:500'],
-            'roadsideAddress'     => ['nullable', 'string', 'max:255'],
+            'roadsideProblemType'       => ['required', 'string', 'in:' . implode(',', array_keys($this->roadsideProblemTypes()))],
+            'roadsideVehicleType'       => ['nullable', 'string', 'in:' . implode(',', array_keys($this->vehicleTypes()))],
+            'roadsideOtherVehicleSpec'  => ['required_if:roadsideVehicleType,other', 'string', 'max:100'],
+            'roadsideBrand'             => ['nullable', 'string', 'max:100'],
+            'roadsideModel'             => ['nullable', 'string', 'max:100'],
+            'roadsideYearModel'         => ['nullable', 'string', 'max:20'],
+            'roadsideDescription'       => ['nullable', 'string', 'max:500'],
+            'roadsideAddress'           => ['nullable', 'string', 'max:255'],
         ]);
 
         if ($this->userLat === null || $this->userLng === null) {
@@ -304,9 +310,15 @@ new #[Layout('layouts.customer')] class extends Component
         }
 
         $request = DB::transaction(function () use ($nearest) {
-            // ─── Create vehicle inline (only if any field filled) ───
-            $vehicleId = null;
+            // ✅ FIX: default so the row below never trips "undefined variable"
+            $vehicleSpec = null;
+            $vehicleId   = null;
+
             if ($this->hasRoadsideVehicleDetails()) {
+                $vehicleSpec = $this->roadsideVehicleType === 'other'
+                    ? $this->roadsideOtherVehicleSpec
+                    : null;
+
                 $vehicle = Vehicle::create([
                     'tenant_id'    => $nearest['id'],
                     'customer_id'  => Auth::id(),
@@ -314,7 +326,9 @@ new #[Layout('layouts.customer')] class extends Component
                     'brand'        => trim($this->roadsideBrand) ?: null,
                     'model'        => trim($this->roadsideModel) ?: null,
                     'year_model'   => trim($this->roadsideYearModel) ?: null,
+                    'vehicle_spec' => $vehicleSpec,
                 ]);
+
                 $vehicleId = $vehicle->id;
             }
 
@@ -328,6 +342,7 @@ new #[Layout('layouts.customer')] class extends Component
                 'address'        => trim($this->roadsideAddress) ?: null,
                 'problem_type'   => $this->roadsideProblemType,
                 'description'    => trim($this->roadsideDescription) ?: null,
+                'vehicle_spec'   => $vehicleSpec,
                 'status'         => 'pending',
                 'requested_at'   => now(),
             ]);
@@ -335,14 +350,15 @@ new #[Layout('layouts.customer')] class extends Component
 
         $request->tenant?->user?->notify(new RoadsideRequested($request));
 
-        $this->showRoadsideModal    = false;
-        $this->roadsideProblemType  = 'flat_tire';
-        $this->roadsideVehicleType  = '';
-        $this->roadsideBrand        = '';
-        $this->roadsideModel        = '';
-        $this->roadsideYearModel    = '';
-        $this->roadsideDescription  = '';
-        $this->roadsideAddress      = '';
+        $this->showRoadsideModal         = false;
+        $this->roadsideProblemType       = 'flat_tire';
+        $this->roadsideVehicleType       = '';
+        $this->roadsideOtherVehicleSpec  = '';
+        $this->roadsideBrand             = '';
+        $this->roadsideModel             = '';
+        $this->roadsideYearModel         = '';
+        $this->roadsideDescription       = '';
+        $this->roadsideAddress           = '';
 
         unset($this->roadsideRequests, $this->shopTimeContext);
 
@@ -499,7 +515,7 @@ new #[Layout('layouts.customer')] class extends Component
         #live-map .leaflet-bottom       { z-index: 500 !important; }
         #live-map .leaflet-control      { z-index: 500 !important; }
 
-        /* ───────── Responsive layout (plain CSS: no Tailwind rebuild needed) ───────── */
+        /* ───────── Responsive layout ───────── */
         .lm-root { overflow-x: clip; }
 
         .lm-grid {
@@ -513,13 +529,12 @@ new #[Layout('layouts.customer')] class extends Component
 
         #live-map {
             width: 100%;
-            height: 60vh;              /* fallback */
+            height: 60vh;
             height: 60dvh;
             min-height: 320px;
             max-height: 560px;
         }
 
-        /* Floating buttons sit above Leaflet's attribution strip */
         .lm-fab,
         .lm-locate {
             position: absolute;
@@ -542,17 +557,16 @@ new #[Layout('layouts.customer')] class extends Component
         }
         @media (min-width: 1280px) { #live-map { height: 640px; } }
 
-        /* Popups never wider than the screen */
         #live-map .leaflet-popup-content-wrapper { max-width: min(260px, 72vw); }
         #live-map .leaflet-popup-content { margin: 12px 14px; overflow-wrap: anywhere; }
 
-        /* ───────── Roadside modal (teleported to <body>) ───────── */
+        /* ───────── Roadside modal ───────── */
         .rs-overlay {
             position: fixed;
             inset: 0;
             z-index: 9999;
             display: flex;
-            align-items: flex-end;          /* bottom sheet on phones */
+            align-items: flex-end;
             justify-content: center;
             overflow: hidden;
             padding: 0;
@@ -565,7 +579,7 @@ new #[Layout('layouts.customer')] class extends Component
             flex-direction: column;
             width: 100%;
             max-width: 100%;
-            max-height: 92vh;               /* fallback */
+            max-height: 92vh;
             max-height: 92dvh;
             overflow: hidden;
             border-radius: 1rem 1rem 0 0;
@@ -573,7 +587,7 @@ new #[Layout('layouts.customer')] class extends Component
         .rs-head { flex: 0 0 auto; }
         .rs-body {
             flex: 1 1 auto;
-            min-height: 0;                  /* lets only the form scroll */
+            min-height: 0;
             overflow-y: auto;
             overscroll-behavior: contain;
             -webkit-overflow-scrolling: touch;
@@ -587,7 +601,6 @@ new #[Layout('layouts.customer')] class extends Component
         }
         .rs-foot button { width: 100%; }
 
-        /* 16px inputs on phones so iOS doesn't zoom the page on focus */
         .rs-panel select,
         .rs-panel textarea,
         .rs-panel input[type="text"] { font-size: 16px; }
@@ -778,6 +791,15 @@ new #[Layout('layouts.customer')] class extends Component
                         <path stroke-linecap="round" d="M12 3v2m0 14v2M3 12h2m14 0h2" />
                     </svg>
                 </button>
+
+                {{-- Clear route button --}}
+                <button type="button" @click="clearRoute(); map.closePopup();"
+                        class="absolute top-3 left-3 z-10 flex h-10 w-10 items-center justify-center rounded-xl bg-white dark:bg-gray-900 border border-slate-200 dark:border-gray-700 shadow-lg text-slate-700 dark:text-gray-200 transition hover:bg-slate-50 dark:hover:bg-gray-800"
+                        title="Clear route">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
             </div>
 
             {{-- SIDE PANEL --}}
@@ -828,6 +850,11 @@ new #[Layout('layouts.customer')] class extends Component
                                 <button type="button" wire:click="centerOn({{ $shop['lat'] }}, {{ $shop['lng'] }}, 16)"
                                         class="flex-1 rounded-xl border border-slate-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-gray-200 hover:bg-slate-50">
                                     Zoom in
+                                </button>
+                                <button type="button"
+                                        onclick="document.getElementById('live-map').parentElement.dispatchEvent(new CustomEvent('route-to-shop', { detail: { lat: {{ $shop['lat'] }}, lng: {{ $shop['lng'] }}, name: @js($shop['name']) } }))"
+                                        class="flex-1 rounded-xl border border-blue-200 dark:border-blue-500/30 bg-blue-50 dark:bg-blue-500/10 px-3 py-2 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-500/20">
+                                    📍 Show Route
                                 </button>
                                 <a href="{{ $shop['url'] }}" wire:navigate
                                    class="flex-1 inline-flex items-center justify-center rounded-xl bg-[#FF5E14] px-3 py-2 text-xs font-semibold text-white hover:bg-[#D94E10]">
@@ -1060,13 +1087,26 @@ new #[Layout('layouts.customer')] class extends Component
                                     <label for="roadsideVehicleType" class="mb-2 block text-sm font-medium text-slate-700 dark:text-gray-300">
                                         Vehicle Type <span class="text-slate-400">(optional)</span>
                                     </label>
-                                    <select wire:model="roadsideVehicleType" id="roadsideVehicleType"
+                                    <select wire:model.live="roadsideVehicleType" id="roadsideVehicleType"
                                             class="block w-full rounded-xl border border-slate-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white outline-none focus:border-red-400 focus:ring-2 focus:ring-red-100 dark:focus:ring-red-500/20">
                                         <option value="">Select a type</option>
                                         @foreach ($this->vehicleTypes() as $value => $label)
                                             <option value="{{ $value }}">{{ $label }}</option>
                                         @endforeach
                                     </select>
+
+                                    @if ($roadsideVehicleType === 'other')
+                                        <div class="mt-2">
+                                            <label for="roadsideOtherVehicleSpec" class="block text-xs text-slate-500 dark:text-gray-400">
+                                                Please specify
+                                            </label>
+                                            <input wire:model="roadsideOtherVehicleSpec" id="roadsideOtherVehicleSpec" type="text"
+                                                placeholder="e.g. Custom built motorcycle"
+                                                class="mt-1 block w-full rounded-xl border border-slate-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white outline-none focus:border-red-400 focus:ring-2 focus:ring-red-100 dark:focus:ring-red-500/20" />
+                                            @error('roadsideOtherVehicleSpec') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                                        </div>
+                                    @endif
+
                                     @error('roadsideVehicleType') <p class="mt-1.5 text-xs text-red-600">{{ $message }}</p> @enderror
                                 </div>
 
@@ -1194,6 +1234,7 @@ new #[Layout('layouts.customer')] class extends Component
 
                         this.shopLayer    = L.layerGroup().addTo(this.map);
                         this.requestLayer = L.layerGroup().addTo(this.map);
+                        this.routeLayer   = L.layerGroup().addTo(this.map);
 
                         this.renderMarkers();
 
@@ -1206,9 +1247,14 @@ new #[Layout('layouts.customer')] class extends Component
                             this._ro.observe(el);
                         }
 
-                        // Phone rotation / tablet split-screen
                         window.addEventListener('orientationchange', () => {
                             setTimeout(() => this.map && this.map.invalidateSize(), 300);
+                        });
+
+                        // Listen for route-to-shop events from side panel
+                        el.parentElement.addEventListener('route-to-shop', (e) => {
+                            const shop = e.detail;
+                            if (shop) this.showRouteToShop(shop);
                         });
                     });
                 },
@@ -1249,7 +1295,6 @@ new #[Layout('layouts.customer')] class extends Component
                     this.shopLayer.clearLayers();
                     this.requestLayer.clearLayers();
 
-                    // Keeps popups clear of the sticky header and the screen edges
                     const popupOpts = {
                         maxWidth: 240,
                         autoPanPaddingTopLeft: [16, 90],
@@ -1297,13 +1342,21 @@ new #[Layout('layouts.customer')] class extends Component
                                 <div style="font-size: 12px; margin-top: 8px; display: inline-block; padding: 2px 8px; border-radius: 999px; background: ${statusColor}22; color: ${statusColor}; font-weight: 600;">
                                     ${this.escapeHtml(shop.status)}
                                 </div>
-                                <div style="margin-top: 10px;">
+                                <div style="margin-top: 10px; display: flex; flex-direction: column; gap: 6px;">
                                     <a href="${shop.url}" style="font-size: 12px; font-weight: 600; color: #FF5E14; text-decoration: none;">
                                         View services →
                                     </a>
+                                    <button class="route-btn" style="font-size: 11px; font-weight: 600; color: #3b82f6; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 4px 10px; cursor: pointer; width: 100%;">
+                                        📍 Get Directions
+                                    </button>
                                 </div>
                             </div>
                         `, popupOpts);
+
+                        marker.on('popupopen', () => {
+                            const btn = marker.getPopup()?.getElement()?.querySelector('.route-btn');
+                            if (btn) btn.addEventListener('click', () => this.showRouteToShop(shop));
+                        });
 
                         marker.on('click', () => $wire.selectTenant(shop.id));
                     });
@@ -1352,6 +1405,78 @@ new #[Layout('layouts.customer')] class extends Component
                 centerOn(detail) {
                     if (! this.map) return;
                     this.map.flyTo([detail.lat, detail.lng], detail.zoom || 15, { duration: 1 });
+                },
+
+                clearRoute() {
+                    if (this.routeLayer) this.routeLayer.clearLayers();
+                },
+
+                async showRouteToShop(shop) {
+                    if (! this.map) return;
+                    if (! this.userLocation) {
+                        alert('Enable your location first to see directions.');
+                        return;
+                    }
+
+                    const userLat = this.userLocation.lat;
+                    const userLng = this.userLocation.lng;
+                    const destLat = shop.lat;
+                    const destLng = shop.lng;
+
+                    // Clear previous route
+                    this.clearRoute();
+
+                    // Draw straight-line fallback immediately
+                    const fallbackLine = L.polyline([
+                        [userLat, userLng],
+                        [destLat, destLng],
+                    ], { color: '#3b82f6', weight: 4, opacity: 0.6, dashArray: '8, 8' }).addTo(this.routeLayer);
+
+                    try {
+                        // Use OSRM free routing API for actual road route
+                        const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${userLng},${userLat};${destLng},${destLat}?overview=full&geometries=geojson&steps=false`;
+                        const response = await fetch(osrmUrl);
+                        if (! response.ok) throw new Error('Routing service error');
+                        const data = await response.json();
+
+                        if (data.routes && data.routes.length > 0) {
+                            // Remove fallback straight line
+                            this.routeLayer.clearLayers();
+
+                            const route = data.routes[0];
+                            const coords = route.geometry.coordinates.map(c => [c[1], c[0]]); // GeoJSON is lng,lat -> Leaflet is lat,lng
+
+                            // Blue route line
+                            L.polyline(coords, { color: '#3b82f6', weight: 5, opacity: 0.85 }).addTo(this.routeLayer);
+
+                            // Fit map to show entire route
+                            const bounds = L.latLngBounds(coords.concat([[userLat, userLng]]));
+                            this.map.fitBounds(bounds, { padding: [50, 50] });
+
+                            // Show distance + duration info
+                            const dist = route.distance < 1000
+                                ? Math.round(route.distance) + ' m'
+                                : (route.distance / 1000).toFixed(1) + ' km';
+                            const duration = Math.round(route.duration / 60) + ' min';
+
+                            // Add info popup at midpoint
+                            const mid = coords[Math.floor(coords.length / 2)] || [(userLat + destLat) / 2, (userLng + destLng) / 2];
+                            L.popup({ className: 'route-info' })
+                                .setLatLng(mid)
+                                .setContent(`
+                                    <div style="text-align: center; font-family: inherit;">
+                                        <div style="font-weight: 700; color: #3b82f6; font-size: 14px;">📍 ${dist}</div>
+                                        <div style="font-size: 12px; color: #64748b;">~${duration}</div>
+                                    </div>
+                                `)
+                                .addTo(this.map);
+                        }
+                    } catch (e) {
+                        // Keep straight-line fallback
+                        console.warn('Routing failed, showing straight line:', e);
+                        const bounds = L.latLngBounds([[userLat, userLng], [destLat, destLng]]);
+                        this.map.fitBounds(bounds, { padding: [50, 50] });
+                    }
                 },
 
                 locateMe() {

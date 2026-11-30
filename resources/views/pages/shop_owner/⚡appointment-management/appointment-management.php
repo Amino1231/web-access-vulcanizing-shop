@@ -98,7 +98,7 @@ new #[Layout('layouts.shop_owner')] class extends Component
             ->with([
                 'customer:id,name,email,phone',
                 'service:id,name,price,duration_minutes',
-                'vehicle:id,brand,model,vehicle_type',
+                'vehicle:id,brand,model,vehicle_type,vehicle_spec',
                 'employee:id,name',
             ])
             ->when($this->search !== '', function ($q) {
@@ -285,7 +285,7 @@ new #[Layout('layouts.shop_owner')] class extends Component
             ]);
         }
 
-        $appointment = Appointment::with(['employee.user', 'service', 'tenant.user'])
+        $appointment = Appointment::with(['employee.user', 'service', 'vehicle', 'tenant.user', 'customer'])
             ->where('tenant_id', $tenantId)
             ->find($this->confirmingId);
 
@@ -315,7 +315,77 @@ new #[Layout('layouts.shop_owner')] class extends Component
             $update['employee_id'] = $this->assigningEmployeeId;
         }
 
-        $appointment->update($update);
+        try {
+            \Illuminate\Support\Facades\DB::transaction(function () use ($appointment, $update, $newStatus) {
+                // 1. Update the appointment
+                $appointment->update($update);
+
+                // 2. Auto-create a Sale when an appointment is completed
+                if ($newStatus === AppointmentStatus::Completed) {
+                    $tenant = \App\Models\Tenant::find($appointment->tenant_id);
+                    $rate   = $tenant?->commissionRate() ?? 10.00;
+
+                    // Calculate the price based on the service and vehicle type
+                    $service = $appointment->service;
+                    $vehicleType = $appointment->vehicle?->vehicle_type;
+                    $price = 0;
+                    
+                    if ($service) {
+                        if ($service->is_vehicle_service && $vehicleType) {
+                            $price = $service->priceForVehicleType($vehicleType);
+                        } elseif (method_exists($service, 'startingPrice')) {
+                            $price = $service->startingPrice();
+                        } else {
+                            $price = $service->price ?? 0;
+                        }
+                    }
+
+                    // Create the Sale
+                    $sale = new \App\Models\Sale([
+                        'tenant_id'       => $appointment->tenant_id,
+                        'customer_id'     => $appointment->customer_id,
+                        'customer_name'   => $appointment->customer?->name ?? 'Walk-In', 
+                        'served_by'       => $appointment->employee_id, // ✅ FIX: Use employee_id, not user_id
+                        'invoice_number'  => 'INV-'.now()->format('Ymd').'-'.strtoupper(substr(uniqid(), -6)),
+                        'subtotal'        => $price,
+                        'discount'        => 0,
+                        'tax'             => 0,
+                        'final_amount'    => $price,
+                        'payment_method'  => 'cash', // Defaults to cash at the shop
+                        'status'          => 'paid',
+                    ]);
+
+                    $sale->applyCommission($rate);
+                    $sale->save();
+
+                    // Create the Sale Item
+                    \App\Models\SaleItem::create([
+                        'sale_id'    => $sale->id,
+                        'product_id' => null,
+                        'service_id' => $service?->id,
+                        'item_type'  => 'service',
+                        'quantity'   => 1,
+                        'price'      => $price,
+                        'subtotal'   => $price,
+                    ]);
+
+                    // Link the sale to the appointment if the column exists
+                    if (\Illuminate\Support\Facades\Schema::hasColumn('appointments', 'sale_id')) {
+                        $appointment->update(['sale_id' => $sale->id]);
+                    }
+                }
+            });
+        } catch (\Throwable $e) {
+            Log::error('APPOINTMENT COMPLETE FAILED', [
+                'appointment_id' => $appointment->id,
+                'message' => $e->getMessage(),
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+            ]);
+            session()->flash('error', 'Could not complete appointment: ' . $e->getMessage());
+            $this->cancelConfirmation();
+            return;
+        }
 
         // Notify the assigned employee on confirm/start
         if (in_array($newStatus, [
@@ -351,8 +421,10 @@ new #[Layout('layouts.shop_owner')] class extends Component
 
         session()->flash(
             'success',
-            "Appointment {$appointment->appointment_number} marked as {$newStatus->label()}."
+            "Appointment {$appointment->appointment_number} marked as {$newStatus->label()}." . 
+            ($newStatus === AppointmentStatus::Completed ? ' Sale recorded successfully.' : '')
         );
+        
         $this->cancelConfirmation();
     }
 };

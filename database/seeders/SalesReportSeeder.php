@@ -19,6 +19,7 @@ class SalesReportSeeder extends Seeder
 
         if ($customers->isEmpty()) {
             $this->command?->warn('No customers found. Run your customer seeder first.');
+
             return;
         }
 
@@ -28,6 +29,7 @@ class SalesReportSeeder extends Seeder
 
             if ($products->isEmpty() && $services->isEmpty()) {
                 $this->command?->warn("Tenant {$tenant->id} ({$tenant->name}) has no products or services — skipping.");
+
                 continue;
             }
 
@@ -38,9 +40,9 @@ class SalesReportSeeder extends Seeder
                 ->delete();
 
             $start = now()->copy()->subYear()->startOfDay();
-            $end   = now()->copy()->endOfDay();
+            $end = now()->copy()->endOfDay();
 
-            $cursor     = $start->copy();
+            $cursor = $start->copy();
             $invoiceSeq = 1;
             $totalSales = 0;
 
@@ -48,14 +50,20 @@ class SalesReportSeeder extends Seeder
                 $salesToday = $this->salesCountForDay($cursor);
 
                 for ($i = 0; $i < $salesToday; $i++) {
+                    $at = $cursor->copy()->setTime(rand(8, 19), rand(0, 59), rand(0, 59));
+                    // Never seed a sale in the future; cap at "now" for accurate day/week reporting.
+                    if ($at->gt($end)) {
+                        $at = $end->copy()->subMinute();
+                    }
+
                     $sold = $this->createSale(
-                        tenant:         $tenant,
-                        customers:      $customers,
-                        products:       $products,
-                        services:       $services,
+                        tenant: $tenant,
+                        customers: $customers,
+                        products: $products,
+                        services: $services,
                         commissionRate: $commissionRate,
-                        at:             $cursor->copy()->setTime(rand(8, 19), rand(0, 59), rand(0, 59)),
-                        invoiceNumber:  sprintf('INV-RPT-%d-%05d', $tenant->id, $invoiceSeq++),
+                        at: $at,
+                        invoiceNumber: sprintf('INV-RPT-%d-%05d', $tenant->id, $invoiceSeq++),
                     );
 
                     if ($sold) {
@@ -98,26 +106,26 @@ class SalesReportSeeder extends Seeder
     ): bool {
         $customer = rand(1, 100) <= 85 ? $customers->random() : null;
 
-        $subtotal  = 0;
+        $subtotal = 0;
         $lineItems = [];
 
         if ($products->isNotEmpty()) {
             $pickCount = min(rand(1, 3), $products->count());
-            $picked    = $products->count() === 1
+            $picked = $products->count() === 1
                 ? collect([$products->first()])
                 : $products->random($pickCount);
 
             foreach ($picked as $p) {
-                $qty       = rand(1, 3);
-                $lineTotal = $p->selling_price * $qty;
+                $qty = rand(1, 3);
+                $lineTotal = round((float) $p->selling_price * $qty, 2);
 
                 $lineItems[] = [
                     'product_id' => $p->id,
                     'service_id' => null,
-                    'item_type'  => 'product',
-                    'quantity'   => $qty,
-                    'price'      => $p->selling_price,
-                    'subtotal'   => $lineTotal,
+                    'item_type' => 'product',
+                    'quantity' => $qty,
+                    'price' => round((float) $p->selling_price, 2),
+                    'subtotal' => $lineTotal,
                 ];
                 $subtotal += $lineTotal;
             }
@@ -125,50 +133,53 @@ class SalesReportSeeder extends Seeder
 
         if ($services->isNotEmpty() && rand(0, 1) === 1) {
             $s = $services->random();
+            $lineTotal = round((float) $s->price, 2);
 
             $lineItems[] = [
                 'product_id' => null,
                 'service_id' => $s->id,
-                'item_type'  => 'service',
-                'quantity'   => 1,
-                'price'      => $s->price,
-                'subtotal'   => $s->price,
+                'item_type' => 'service',
+                'quantity' => 1,
+                'price' => $lineTotal,
+                'subtotal' => $lineTotal,
             ];
-            $subtotal += $s->price;
+            $subtotal += $lineTotal;
         }
 
         if (empty($lineItems)) {
             return false;
         }
 
+        $subtotal = round($subtotal, 2);
+
         $discount = rand(1, 100) <= 20
             ? round($subtotal * (rand(5, 15) / 100), 2)
             : 0.0;
 
-        $tax   = round(($subtotal - $discount) * 0.12, 2);
+        $tax = round(($subtotal - $discount) * 0.12, 2);
         $total = round($subtotal - $discount + $tax, 2);
 
         $platformCommission = round($total * ($commissionRate / 100), 2);
-        $shopNetRevenue     = round($total - $platformCommission, 2);
+        $shopNetRevenue = round($total - $platformCommission, 2);
 
         $sale = Sale::updateOrCreate(
             ['invoice_number' => $invoiceNumber],
             [
-                'tenant_id'    => $tenant->id,
-                'customer_id'  => $customer?->id,
-                'subtotal'     => $subtotal,
-                'discount'     => $discount,
-                'tax'          => $tax,
+                'tenant_id' => $tenant->id,
+                'customer_id' => $customer?->id,
+                'subtotal' => $subtotal,
+                'discount' => $discount,
+                'tax' => $tax,
                 'final_amount' => $total,
 
-                'platform_commission'     => $platformCommission,
-                'shop_net_revenue'        => $shopNetRevenue,
+                'platform_commission' => $platformCommission,
+                'shop_net_revenue' => $shopNetRevenue,
                 'commission_rate_applied' => $commissionRate,
 
                 'payment_method' => collect(['cash', 'gcash', 'card'])->random(),
-                'status'         => 'paid',
-                'created_at'     => $at,
-                'updated_at'     => $at,
+                'status' => 'paid',
+                'created_at' => $at,
+                'updated_at' => $at,
             ]
         );
 
@@ -176,7 +187,7 @@ class SalesReportSeeder extends Seeder
 
         foreach ($lineItems as $li) {
             SaleItem::create(array_merge($li, [
-                'sale_id'    => $sale->id,
+                'sale_id' => $sale->id,
                 'created_at' => $at,
                 'updated_at' => $at,
             ]));

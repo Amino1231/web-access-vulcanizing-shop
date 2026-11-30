@@ -7,7 +7,9 @@ use App\Models\Appointment;
 use App\Models\Employee;
 use App\Models\RoadSideRequest;
 use App\Models\Tenant;
+use App\Services\EmployeeCommissionService;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -142,6 +144,41 @@ new #[Layout('layouts.employee')] #[Title('Dashboard · Employee')] class extend
 
         $this->knownAppointmentIds = $freshApptIds;
         $this->knownRoadsideIds    = $freshRoadIds;
+    }
+
+    /** Employee commission rate as a percentage. */
+    #[Computed]
+    public function commissionRate(): float
+    {
+        return $this->employee ? (float) ($this->employee->commission_rate ?? 0) : 0.0;
+    }
+
+    /** Commission earned today. */
+    #[Computed]
+    public function commissionToday(): float
+    {
+        return $this->employee ? app(EmployeeCommissionService::class)->today($this->employee) : 0.0;
+    }
+
+    /** Commission earned this week. */
+    #[Computed]
+    public function commissionWeek(): float
+    {
+        return $this->employee ? app(EmployeeCommissionService::class)->thisWeek($this->employee) : 0.0;
+    }
+
+    /** Commission earned this month. */
+    #[Computed]
+    public function commissionMonth(): float
+    {
+        return $this->employee ? app(EmployeeCommissionService::class)->thisMonth($this->employee) : 0.0;
+    }
+
+    /** Unpaid commission balance. */
+    #[Computed]
+    public function commissionUnpaid(): float
+    {
+        return $this->employee ? app(EmployeeCommissionService::class)->unpaidTotal($this->employee) : 0.0;
     }
 
     /**

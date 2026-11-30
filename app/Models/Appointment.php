@@ -19,13 +19,24 @@ class Appointment extends Model
         'start_time',
         'end_time',
         'status',
+        'deposit_amount',
+        'deposit_paid',
+        'deposit_paid_at',
+        'payment_method',
+        'payment_status',
+        'payment_reference',
+        'payment_provider',
+        'payment_channel',
         'notes',
     ];
 
     protected $casts = [
         'start_time' => 'datetime',
-        'end_time'   => 'datetime',
-        'status'     => AppointmentStatus::class,  
+        'end_time' => 'datetime',
+        'status' => AppointmentStatus::class,
+        'deposit_amount' => 'decimal:2',
+        'deposit_paid' => 'boolean',
+        'deposit_paid_at' => 'datetime',
     ];
 
     public function tenant(): BelongsTo

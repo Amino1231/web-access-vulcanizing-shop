@@ -22,13 +22,14 @@ class RoadSideRequest extends Model
         'requested_at',
         'accepted_at',
         'completed_at',
+        'vehicle_spec',
     ];
 
     protected $casts = [
-        'latitude'     => 'decimal:7',
-        'longitude'    => 'decimal:7',
+        'latitude' => 'decimal:7',
+        'longitude' => 'decimal:7',
         'requested_at' => 'datetime',
-        'accepted_at'  => 'datetime',
+        'accepted_at' => 'datetime',
         'completed_at' => 'datetime',
     ];
 

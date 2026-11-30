@@ -83,7 +83,9 @@ new #[Layout('layouts.shop_owner')] class extends Component
                         ->orWhereHas('service', fn($s) => $s->where('name', 'like', $term));
                 });
             })
-            ->latest()
+            // ✅ FIX: Order by the newest Sale ID first, then the newest Item ID
+            ->orderByDesc('sale_id') 
+            ->orderByDesc('id')
             ->paginate($this->perPage);
     }
 
@@ -162,8 +164,8 @@ new #[Layout('layouts.shop_owner')] class extends Component
             return;
         }
 
-        $price = $this->item_type === 'service' ? $item->price : $item->selling_price;
-        $subtotal = $price * $this->quantity;
+        $price = round((float) ($this->item_type === 'service' ? $item->price : $item->selling_price), 2);
+        $subtotal = round($price * $this->quantity, 2);
 
         // Handle Walk-in Name (NO User creation)
         $customerName = trim($this->customer_name) !== '' 
@@ -181,7 +183,7 @@ new #[Layout('layouts.shop_owner')] class extends Component
                     'subtotal'       => $subtotal,
                     'discount'       => 0,
                     'tax'            => 0,
-                    'final_amount'   => $subtotal,
+                    'final_amount'   => round($subtotal, 2),
                     'payment_method' => $this->payment_method,
                     'status'         => 'paid',
                 ]);

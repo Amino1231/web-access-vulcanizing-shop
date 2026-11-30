@@ -19,7 +19,10 @@ return new class extends Migration
             $table->text('description')->nullable();
             $table->integer('duration_minutes')->nullable();
             $table->decimal('price', 12, 2);
-            $table->boolean('is_vehicle_service')->default(false);  
+            $table->decimal('price_motorcycle', 12, 2)->nullable();
+            $table->decimal('price_suv', 12, 2)->nullable();
+            $table->decimal('price_truck', 12, 2)->nullable();
+            $table->boolean('is_vehicle_service')->default(false);
             $table->boolean('is_active')->default(false);
             $table->timestamps();
         });

@@ -28,12 +28,12 @@ class Sale extends Model
     ];
 
     protected $casts = [
-        'subtotal'     => 'decimal:2',
-        'discount'     => 'decimal:2',
-        'tax'          => 'decimal:2',
+        'subtotal' => 'decimal:2',
+        'discount' => 'decimal:2',
+        'tax' => 'decimal:2',
         'final_amount' => 'decimal:2',
-        'platform_commission'     => 'decimal:2',
-        'shop_net_revenue'        => 'decimal:2',
+        'platform_commission' => 'decimal:2',
+        'shop_net_revenue' => 'decimal:2',
         'commission_rate_applied' => 'decimal:2',
     ];
 
@@ -92,13 +92,90 @@ class Sale extends Model
         // Clamp rate to a valid 0–100 range
         $rate = max(0.0, min(100.0, $rate));
 
-        $finalAmount = (float) $this->final_amount;
+        $finalAmount = round((float) $this->final_amount, 2);
 
-        $this->commission_rate_applied = $rate;
-        $this->platform_commission     = round($finalAmount * ($rate / 100), 2);
-        $this->shop_net_revenue        = round($finalAmount - $this->platform_commission, 2);
+        $this->commission_rate_applied = round($rate, 2);
+        $this->platform_commission = round($finalAmount * ($rate / 100), 2);
+        $this->shop_net_revenue = round($finalAmount - $this->platform_commission, 2);
 
         return $this;
+    }
+
+    /**
+     * Recalculate accurate money totals (2dp) from subtotal, discount and tax.
+     * final_amount = subtotal - discount + tax. Returns $this.
+     */
+    public function recalculateTotals(): self
+    {
+        $subtotal = round((float) $this->subtotal, 2);
+        $discount = round((float) $this->discount, 2);
+        $tax = round((float) $this->tax, 2);
+
+        $this->subtotal = $subtotal;
+        $this->discount = $discount;
+        $this->tax = $tax;
+        $this->final_amount = round($subtotal - $discount + $tax, 2);
+
+        return $this;
+    }
+
+    /**
+     * Create a paid Sale automatically from a completed appointment.
+     * Records the service price as a single SaleItem (item_type = 'service').
+     */
+    public static function createFromAppointment(Appointment $appointment, ?Employee $employee = null): ?self
+    {
+        if (! $appointment->service) {
+            return null;
+        }
+
+        // Avoid duplicate sales for the same appointment.
+        if (self::where('appointment_id', $appointment->id)->exists()) {
+            return self::where('appointment_id', $appointment->id)->first();
+        }
+
+        $tenant = $appointment->tenant;
+        $service = $appointment->service;
+        $vehicleType = $appointment->vehicle?->vehicle_type;
+
+        $price = round((float) $service->priceForVehicleType($vehicleType), 2);
+        $subtotal = $price;
+        $discount = 0.0;
+        $tax = 0.0;
+        $finalAmount = round($subtotal - $discount + $tax, 2);
+
+        $rate = $tenant?->commissionRate() ?? 10.00;
+
+        $sale = new self([
+            'tenant_id' => $appointment->tenant_id,
+            'customer_id' => $appointment->customer_id,
+            'appointment_id' => $appointment->id,
+            'roadside_request_id' => null,
+            'served_by' => $employee?->id ?? $appointment->employee_id,
+            'invoice_number' => 'INV-'.now()->format('Ymd').'-'.strtoupper(substr(uniqid(), -6)),
+            'subtotal' => $subtotal,
+            'discount' => $discount,
+            'tax' => $tax,
+            'final_amount' => $finalAmount,
+            'payment_method' => 'cash',
+            'status' => 'paid',
+        ]);
+
+        $sale->applyCommission($rate);
+        $sale->recalculateTotals();
+        $sale->save();
+
+        SaleItem::create([
+            'sale_id' => $sale->id,
+            'product_id' => null,
+            'service_id' => $service->id,
+            'item_type' => 'service',
+            'quantity' => 1,
+            'price' => $price,
+            'subtotal' => $subtotal,
+        ]);
+
+        return $sale;
     }
 
     /**

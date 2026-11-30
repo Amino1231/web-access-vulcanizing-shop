@@ -23,6 +23,7 @@ new #[Layout('layouts.shop_owner')] class extends Component
     public float $price_motorcycle = 0;
     public float $price_suv = 0;
     public float $price_truck = 0;
+    public array $vehicle_type_prices = [];
     public bool $is_vehicle_service = true;
     public bool $is_active = true;
     public string $status = 'published';
@@ -123,9 +124,12 @@ new #[Layout('layouts.shop_owner')] class extends Component
         ];
 
         if ($this->is_vehicle_service) {
-            $rules['price_motorcycle'] = ['required', 'numeric', 'min:0'];
-            $rules['price_suv']        = ['required', 'numeric', 'min:0'];
-            $rules['price_truck']      = ['required', 'numeric', 'min:0'];
+            // All vehicle types supported; each price optional but validated when provided. Falls back to base price.
+            foreach (array_keys(Service::VEHICLE_PRICE_TIERS) as $vehicleType) {
+                $rules['vehicle_type_prices.'.$vehicleType] = ['nullable', 'numeric', 'min:0'];
+            }
+            // Require at least a SUV/base price as fallback.
+            $rules['vehicle_type_prices.suv'] = ['required', 'numeric', 'min:0'];
         } else {
             $rules['price'] = ['required', 'numeric', 'min:0'];
         }
@@ -135,16 +139,21 @@ new #[Layout('layouts.shop_owner')] class extends Component
         DB::transaction(function () use ($tenantId) {
             $slug = $this->uniqueSlug($tenantId, $this->name);
 
+            $vehicleTypePrices = $this->cleanVehicleTypePrices();
+
+            $suvPrice = $vehicleTypePrices['suv'] ?? $this->price_suv;
+
             $service = Service::create([
                 'tenant_id'           => $tenantId,
                 'service_category_id' => $this->category_id,
                 'name'                => $this->name,
                 'description'         => $this->description,
                 'duration_minutes'    => $this->duration_minutes,
-                'price'               => $this->is_vehicle_service ? $this->price_suv : $this->price,
-                'price_motorcycle'    => $this->is_vehicle_service ? $this->price_motorcycle : null,
-                'price_suv'           => $this->is_vehicle_service ? $this->price_suv : null,
-                'price_truck'         => $this->is_vehicle_service ? $this->price_truck : null,
+                'price'               => $this->is_vehicle_service ? round((float) $suvPrice, 2) : round($this->price, 2),
+                'price_motorcycle'    => $this->is_vehicle_service ? ($vehicleTypePrices['motorcycle'] ?? $this->price_motorcycle) : null,
+                'price_suv'           => $this->is_vehicle_service ? $suvPrice : null,
+                'price_truck'         => $this->is_vehicle_service ? ($vehicleTypePrices['truck'] ?? $this->price_truck) : null,
+                'vehicle_type_prices' => $this->is_vehicle_service && $vehicleTypePrices !== [] ? $vehicleTypePrices : null,
                 'is_vehicle_service'  => $this->is_vehicle_service,
                 'is_active'           => $this->is_active,
             ]);
@@ -166,7 +175,7 @@ new #[Layout('layouts.shop_owner')] class extends Component
         // Reset form
         $this->reset([
             'name', 'description', 'category_id',
-            'price', 'price_motorcycle', 'price_suv', 'price_truck',
+            'price', 'price_motorcycle', 'price_suv', 'price_truck', 'vehicle_type_prices',
             'newCategoryName', 'newCategoryDescription',
         ]);
         $this->duration_minutes = 30;
@@ -177,6 +186,31 @@ new #[Layout('layouts.shop_owner')] class extends Component
 
         session()->flash('success', 'Service created successfully.');
         $this->redirectRoute('owner.services', navigate: true);
+    }
+
+    /** Clean numeric per-vehicle-type prices (2dp); drop blanks. */
+    protected function cleanVehicleTypePrices(): array
+    {
+        $clean = [];
+
+        foreach (array_keys(Service::VEHICLE_PRICE_TIERS) as $vehicleType) {
+            $value = $this->vehicle_type_prices[$vehicleType] ?? null;
+            if ($value === '' || $value === null) {
+                continue;
+            }
+            if (is_numeric($value)) {
+                $clean[$vehicleType] = round((float) $value, 2);
+            }
+        }
+
+        return $clean;
+    }
+
+    /** @return array<string, string> */
+    #[Computed]
+    public function vehicleTypes(): array
+    {
+        return Service::VEHICLE_PRICE_TIERS;
     }
 
     protected function uniqueSlug(int $tenantId, string $name): string
